@@ -11,8 +11,7 @@ from django.shortcuts import get_object_or_404
 
 from apps.habits.forms import HabitEditForm
 from apps.habits.models import Habit
-from apps.habits.services import update_habit, archive_habit
-
+from apps.habits.services import update_habit, archive_habit, create_initial_schedule
 
 @login_required
 def create_habit_view(request):
@@ -43,15 +42,16 @@ def create_habit_view(request):
                     space=membership.space if scope == "SHARED" else None,
                 )
 
-                HabitSchedule.objects.bulk_create([
-                    HabitSchedule(
-                        habit=habit,
-                        weekday=int(day),
-                    )
-                    for day in form.cleaned_data["weekdays"]
-                ])
+                create_initial_schedule(
+                    habit=habit,
+                    user=request.user,
+                    weekdays=form.cleaned_data["weekdays"]
+                )
 
-            messages.success(request, "Habit created successfully!")
+            messages.success(
+                request,
+                "Habit created successfully!"
+            )
             return redirect("dashboard")
 
     else:
@@ -62,7 +62,6 @@ def create_habit_view(request):
         "habits/create.html",
         {"form": form},
     )
-
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
