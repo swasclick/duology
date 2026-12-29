@@ -1,0 +1,408 @@
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f7f7f5;
+    color: #222;
+}
+
+.navbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 18px 7%;
+    background: white;
+    border-bottom: 1px solid #e5e5e5;
+}
+
+.brand {
+    font-size: 24px;
+    font-weight: bold;
+    text-decoration: none;
+    color: #222;
+}
+
+.navbar nav {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+}
+
+.navbar a {
+    color: #333;
+    text-decoration: none;
+}
+
+.logout-form {
+    display: inline;
+}
+
+.logout-form button {
+    border: none;
+    background: none;
+    font: inherit;
+    cursor: pointer;
+    color: #333;
+}
+
+.container {
+    width: min(1100px, 90%);
+    margin: 40px auto;
+    min-height: 75vh;
+}
+
+footer {
+    text-align: center;
+    padding: 20px;
+    color: #888;
+    font-size: 14px;
+}
+
+.dashboard-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 35px;
+}
+
+.dashboard-header h1 {
+    margin: 8px 0;
+    font-size: 30px;
+}
+
+.eyebrow {
+    font-size: 12px;
+    letter-spacing: 2px;
+    color: #888;
+}
+
+.muted {
+    color: #888;
+    font-size: 14px;
+}
+
+.date-display {
+    color: #777;
+    font-size: 14px;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    margin-bottom: 40px;
+}
+
+.stat-card,
+.habit-card {
+    background: white;
+    border: 1px solid #e8e8e8;
+    border-radius: 12px;
+    padding: 22px;
+}
+
+.stat-card p {
+    color: #888;
+    margin: 0;
+}
+
+.stat-card h2 {
+    font-size: 30px;
+    margin-bottom: 0;
+}
+
+.section-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.habit-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.habit-card h3 {
+    margin: 18px 0 8px;
+}
+
+.habit-card-top {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.scope-tag,
+.status {
+    font-size: 12px;
+    padding: 5px 9px;
+    border-radius: 20px;
+    background: #f0f0f0;
+}
+
+.completed {
+    background: #e2f3e7;
+    color: #287a43;
+}
+
+.pending {
+    background: #fff1d6;
+    color: #966414;
+}
+
+.neutral {
+    color: #777;
+}
+
+.schedule {
+    font-size: 12px;
+    color: #888;
+    margin-top: 20px;
+}
+
+.empty-state {
+    text-align: center;
+    background: white;
+    border: 1px dashed #ddd;
+    padding: 50px 20px;
+    border-radius: 12px;
+}
+
+@media (max-width: 650px) {
+    .dashboard-header {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 15px;
+    }
+
+    .stats-grid,
+    .habit-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.form-container {
+    max-width: 550px;
+    margin: 30px auto;
+    padding: 32px;
+    background: white;
+    border: 1px solid #e8e8e8;
+    border-radius: 14px;
+}
+
+.form-container h1 {
+    margin-top: 0;
+}
+
+.form-field {
+    margin: 24px 0;
+}
+
+.form-field > label {
+    display: block;
+    margin-bottom: 9px;
+    font-weight: 600;
+}
+
+.form-field input[type="text"],
+.form-field textarea {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font: inherit;
+}
+
+.weekday-options ul {
+    list-style: none;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+}
+
+.weekday-options li {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.primary-button {
+    padding: 12px 22px;
+    background: #222;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.completion-form {
+    margin-top: 18px;
+}
+
+.completion-form button {
+    width: 100%;
+}
+
+.undo-button {
+    width: 100%;
+    padding: 12px 22px;
+    background: white;
+    color: #555;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+}
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+    margin-bottom: 40px;
+}
+
+.stat-card h2 {
+    font-size: 32px;
+    font-weight: 600;
+    margin-top: 12px;
+}
+
+@media (max-width: 650px) {
+    .stats-grid {
+        grid-template-columns: 1fr;
+    }
+}
+.streak-info {
+    display: flex;
+    gap: 35px;
+    padding-top: 18px;
+    margin-top: 18px;
+    border-top: 1px solid #eee;
+}
+
+.streak-info > div {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.streak-value {
+    font-size: 23px;
+    font-weight: 600;
+}
+
+.streak-label {
+    font-size: 12px;
+    color: #888;
+}
+.weekly-section {
+    margin: 30px 0;
+}
+
+.weekly-summary {
+    display: flex;
+    gap: 40px;
+    margin: 20px 0;
+}
+
+.weekly-summary h3 {
+    font-size: 26px;
+    margin: 0;
+}
+
+.weekly-summary p {
+    color: #888;
+    font-size: 13px;
+}
+
+.weekly-days {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 10px;
+}
+
+.weekly-day {
+    text-align: center;
+    padding: 15px 5px;
+    background: #f5f5f5;
+    border-radius: 10px;
+}
+
+.day-progress {
+    margin-top: 8px;
+    font-weight: 600;
+}
+
+.level-card {
+    padding: 22px;
+    margin: 25px 0;
+    background: #f5f5f5;
+    border-radius: 12px;
+}
+
+.level-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+}
+
+.level-header h2 {
+    margin: 0;
+}
+
+.level-progress {
+    height: 10px;
+    background: #ddd;
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+.level-progress-fill {
+    height: 100%;
+    background: #555;
+    border-radius: 20px;
+    transition: width 0.3s ease;
+}
+
+.level-card p {
+    font-size: 13px;
+    color: #777;
+    margin-bottom: 0;
+}
+
+.habit-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 18px;
+}
+
+.secondary-button,
+.danger-button {
+    padding: 9px 16px;
+    border-radius: 7px;
+    font-size: 13px;
+    cursor: pointer;
+    text-decoration: none;
+}
+
+.secondary-button {
+    background: #eee;
+    color: #333;
+    border: none;
+}
+
+.danger-button {
+    background: #fff0f0;
+    color: #c0392b;
+    border: 1px solid #f0cccc;
+}
+

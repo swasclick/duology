@@ -1,0 +1,187 @@
+
+{% extends "base.html" %}
+
+{% block title %}Dashboard | Duology{% endblock %}
+
+{% block content %}
+
+<section class="dashboard-header">
+    <div>
+        <p class="eyebrow">YOUR SPACE</p>
+        <h1>Good to see you, {{ user.display_name|default:user.username }}.</h1>
+        <p class="muted">Small steps, consistent progress.</p>
+    </div>
+
+    <div class="date-display">
+        {{ date }}
+    </div>
+</section>
+
+<section class="stats-grid">
+    <div class="stat-card">
+        <p>Total habits</p>
+        <h2>{{ habits|length }}</h2>
+    </div>
+
+    <div class="stat-card">
+    <p>Completed today</p>
+    <h2>{{ completed_count }}</h2>
+    </div>
+    <div class="stat-card">
+    <p>Total XP</p>
+    <h2>{{ xp_balance }} XP</h2>
+    <p>{{ xp_remaining }} XP to next level</p>
+</div>
+</section>
+
+<section class="habits-section">
+    <div class="section-heading">
+        <h2>Your habits</h2>
+        <a href="{% url 'create-habit' %}" class="primary-button">
+    + New habit
+</a>
+        <span>{{ habits|length }} habits</span>
+    </div>
+
+    {% if habits %}
+        <div class="habit-grid">
+            <section class="weekly-section">
+    <h2>This Week</h2>
+
+    <div class="weekly-summary">
+        <div>
+            <h3>{{ completion_rate }}%</h3>
+            <p>Completion rate</p>
+        </div>
+
+        <div>
+            <h3>{{ weekly_completed }}/{{ weekly_total }}</h3>
+            <p>Habits completed</p>
+        </div>
+    </div>
+
+    <div class="weekly-days">
+        {% for day in daily_stats %}
+            <div class="weekly-day">
+                <span>{{ day.day }}</span>
+
+                <div class="day-progress">
+                    {% if day.total %}
+                        {{ day.completed }}/{{ day.total }}
+                    {% else %}
+                        —
+                    {% endif %}
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+</section>
+            {% for habit in habits %}
+                <article class="habit-card">
+
+                    <div class="habit-card-top">
+                        <span class="scope-tag">
+                            {{ habit.scope|title }}
+                        </span>
+
+                        {% if habit.completed_today %}
+                            <span class="status completed">Completed</span>
+                        {% elif habit.due_today %}
+                            <span class="status pending">Pending</span>
+                        {% else %}
+                            <span class="status neutral">Not scheduled</span>
+                        {% endif %}
+                    </div>
+<div class="habit-actions">
+
+    <a href="{% url 'edit_habit' habit.id %}"
+       class="secondary-button">
+        Edit
+    </a>
+
+    <form method="POST"
+          action="{% url 'delete_habit' habit.id %}"
+          onsubmit="return confirm('Are you sure you want to archive this habit?');">
+
+        {% csrf_token %}
+
+        <button type="submit" class="danger-button">
+            Delete
+        </button>
+    </form>
+
+</div>
+
+                    <h3>{{ habit.name }}</h3>
+
+                    {% if habit.description %}
+                        <p class="muted">{{ habit.description }}</p>
+                    {% endif %}
+
+                    <p class="schedule">
+                        Scheduled days:
+                        {% for day in habit.scheduled_days %}
+                            {{ day|add:1 }}{% if not forloop.last %}, {% endif %}
+                        {% empty %}
+                            No schedule
+                        {% endfor %}
+                    </p>
+                    <div class="streak-info">
+                    <div>
+                        <span class="streak-value">
+                            {{ habit.current_streak }}
+                        </span>
+                        <span class="streak-label">Current streak</span>
+                    </div>
+
+                    <div>
+                        <span class="streak-value">
+                            {{ habit.longest_streak }}
+                        </span>
+                        <span class="streak-label">Personal best</span>
+                    </div>
+                </div>
+                                        
+                    {% if habit.due_today %}
+
+                        <form method="POST"
+                            action="{% url 'habit-completion' habit.id %}"
+                            class="completion-form">
+
+                            {% csrf_token %}
+
+                            {% if habit.completed_today %}
+                                <button type="submit"
+                                        name="action"
+                                        value="undo"
+                                        class="undo-button">
+                                    Undo completion
+                                </button>
+                            {% else %}
+                                <button type="submit"
+                                        name="action"
+                                        value="complete"
+                                        class="primary-button">
+                                    Mark as complete
+                                </button>
+                            {% endif %}
+
+                        </form>
+
+                    {% endif %}
+
+                </article>
+
+            {% endfor %}
+
+        </div>
+
+    {% else %}
+        <div class="empty-state">
+            <h3>No habits yet.</h3>
+            <p>Create your first habit to start tracking progress.</p>
+        </div>
+    {% endif %}
+</section>
+
+{% endblock %}

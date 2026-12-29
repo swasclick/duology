@@ -1,0 +1,23 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+<div class="page-container">
+    <div class="habit-card">
+        <h1>Join {{ invitation.space.name }}?</h1>
+
+        <p>
+            You've been invited to join this Duology Space.
+        </p>
+
+        {% if invitation.is_valid %}
+            <form method="POST">
+                {% csrf_token %}
+                <button type="submit">Join Space</button>
+            </form>
+        {% else %}
+            <p>This invitation has expired or has already been used.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

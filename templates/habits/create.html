@@ -1,0 +1,45 @@
+
+{% extends "base.html" %}
+
+{% block title %}Create Habit | Duology{% endblock %}
+
+{% block content %}
+
+<div class="form-container">
+    <h1>Create a habit</h1>
+    <p class="muted">Build consistency, one day at a time.</p>
+
+    <form method="POST">
+        {% csrf_token %}
+
+        <div class="form-field">
+            {{ form.name.label_tag }}
+            {{ form.name }}
+            {{ form.name.errors }}
+        </div>
+
+        <div class="form-field">
+            {{ form.description.label_tag }}
+            {{ form.description }}
+            {{ form.description.errors }}
+        </div>
+        <div class="form-field">
+            {{ form.scope.label_tag }}
+            {{ form.scope }}
+            {{ form.scope.errors }}
+        </div>
+        <div class="form-field">
+            <label>Repeat on</label>
+            <div class="weekday-options">
+                {{ form.weekdays }}
+            </div>
+            {{ form.weekdays.errors }}
+        </div>
+
+        <button type="submit" class="primary-button">
+            Create habit
+        </button>
+    </form>
+</div>
+
+{% endblock %}

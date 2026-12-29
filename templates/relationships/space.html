@@ -1,0 +1,45 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+<div class="page-container">
+    <h1>Our Space</h1>
+
+    {% if memberships %}
+        {% for membership in memberships %}
+            <div class="habit-card">
+                <h2>{{ membership.space.name }}</h2>
+                <p>Your role: {{ membership.get_role_display }}</p>
+
+                <form method="POST"
+                      action="{% url 'invite_member' membership.space.id %}">
+                    {% csrf_token %}
+                    <button type="submit">
+                        Generate invitation
+                    </button>
+                </form>
+            </div>
+        {% endfor %}
+    {% else %}
+        <h2>Create your Space</h2>
+
+        <form method="POST">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <button type="submit">Create Space</button>
+        </form>
+    {% endif %}
+
+    {% if request.session.invitation_link %}
+        <div class="habit-card">
+            <h3>Invitation link</h3>
+            <input
+                type="text"
+                value="{{ request.session.invitation_link }}"
+                readonly
+                onclick="this.select()"
+            >
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

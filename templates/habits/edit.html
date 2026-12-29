@@ -1,0 +1,41 @@
+
+{% extends "base.html" %}
+
+{% block title %}Edit Habit | Duology{% endblock %}
+
+{% block content %}
+
+<div class="form-container">
+    <h1>Edit habit</h1>
+    <p class="muted">Update your habit details and schedule.</p>
+
+    <form method="POST">
+        {% csrf_token %}
+
+        <div class="form-field">
+            {{ form.name.label_tag }}
+            {{ form.name }}
+            {{ form.name.errors }}
+        </div>
+
+        <div class="form-field">
+            {{ form.description.label_tag }}
+            {{ form.description }}
+            {{ form.description.errors }}
+        </div>
+
+        <div class="form-field">
+            <label>Repeat on</label>
+            <div class="weekday-options">
+                {{ form.weekdays }}
+            </div>
+            {{ form.weekdays.errors }}
+        </div>
+
+        <button type="submit" class="primary-button">
+            Save changes
+        </button>
+    </form>
+</div>
+
+{% endblock %}
