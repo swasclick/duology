@@ -1,12 +1,17 @@
+from datetime import timedelta
 
 from django.db import transaction
 from django.utils import timezone
 
 from apps.relationships.models import SpaceMember
-from apps.gamification.services import award_habit_xp
-from apps.gamification.services import revoke_habit_xp
-from .models import Habit, HabitLog
+from apps.gamification.services import award_habit_xp, revoke_habit_xp
 
+from .models import (
+    Habit,
+    HabitLog,
+    HabitScheduleVersion,
+    HabitScheduleDay,
+)
 
 def _get_authorized_habit(habit_id, user):
     """

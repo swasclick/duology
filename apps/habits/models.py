@@ -148,3 +148,67 @@ class HabitLog(models.Model):
 
     def __str__(self):
         return f"{self.user} - {self.habit.name} - {self.date}"
+
+
+class HabitScheduleVersion(models.Model):
+
+    habit = models.ForeignKey(
+        Habit,
+        on_delete=models.CASCADE,
+        related_name="schedule_versions"
+    )
+
+    # First date on which this schedule becomes applicable.
+    effective_from = models.DateField()
+
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="created_habit_schedule_versions"
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["effective_from"]
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["habit", "effective_from"],
+                name="unique_habit_schedule_version_date"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.habit.name} - {self.effective_from}"
+
+
+class HabitScheduleDay(models.Model):
+
+    schedule_version = models.ForeignKey(
+        HabitScheduleVersion,
+        on_delete=models.CASCADE,
+        related_name="days"
+    )
+
+    weekday = models.PositiveSmallIntegerField(
+        choices=HabitSchedule.Weekday.choices
+    )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["schedule_version", "weekday"],
+                name="unique_schedule_version_day"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(weekday__gte=0, weekday__lte=6),
+                name="valid_schedule_version_weekday"
+            )
+        ]
+
+    def __str__(self):
+        return (
+            f"{self.schedule_version.habit.name} - "
+            f"{self.get_weekday_display()}"
+        )
