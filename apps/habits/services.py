@@ -260,13 +260,6 @@ def undo_habit_completion(habit_id, user, date):
     return log
 
 
-from django.db import transaction
-
-from apps.habits.models import HabitSchedule
-
-
-@transaction.atomic
-
 @transaction.atomic
 def update_habit(
     habit_id,
@@ -274,19 +267,38 @@ def update_habit(
     name,
     description,
     weekdays,
-    effective_from=None
+    effective_from=None,
+    scope=None,
+    space=None,
 ):
     habit = _get_authorized_habit(habit_id, user)
 
     today = timezone.localdate()
 
-    # Update habit details.
-    habit.name = name
-    habit.description = description
+    # Validate scope and destination Space.
+    new_scope = scope if scope is not None else habit.scope
 
-    habit.save(
-        update_fields=["name", "description", "updated_at"]
-    )
+    if new_scope == Habit.Scope.PERSONAL:
+        new_owner = user
+        new_space = None
+
+    elif new_scope == Habit.Scope.SHARED:
+        if space is None:
+            raise ValueError("Select a Space for this shared habit.")
+
+        if not SpaceMember.objects.filter(
+            space=space,
+            user=user,
+        ).exists():
+            raise PermissionError(
+                "You are not a member of the selected Space."
+            )
+
+        new_owner = None
+        new_space = space
+
+    else:
+        raise ValueError("Invalid habit scope.")
 
     # Validate weekdays.
     if isinstance(weekdays, (str, bytes)):
@@ -303,37 +315,60 @@ def update_habit(
     if len(normalized_days) != len(set(normalized_days)):
         raise ValueError("Duplicate weekdays are not allowed.")
 
-    # Find a schedule version effective today.
-    version = HabitScheduleVersion.objects.filter(
+    # Schedule changes take effect tomorrow by default.
+    schedule_date = effective_from or (today + timedelta(days=1))
+
+    if schedule_date <= today:
+        raise ValueError(
+            "Schedule changes must take effect from tomorrow or later."
+        )
+
+    # Update habit details and ownership.
+    habit.name = name
+    habit.description = description
+    habit.scope = new_scope
+    habit.owner = new_owner
+    habit.space = new_space
+
+    habit.save(
+        update_fields=[
+            "name",
+            "description",
+            "scope",
+            "owner",
+            "space",
+            "updated_at",
+        ]
+    )
+
+    # Check whether a pending version already exists.
+    pending_version = HabitScheduleVersion.objects.filter(
         habit=habit,
-        effective_from=today
+        effective_from=schedule_date,
     ).first()
 
-    if version:
-        # Update today's version without creating a duplicate.
-        version.days.all().delete()
+    if pending_version:
+        # This version has not become effective yet.
+        # Updating it does not alter historical schedule data.
+        pending_version.days.all().delete()
 
         HabitScheduleDay.objects.bulk_create([
             HabitScheduleDay(
-                schedule_version=version,
-                weekday=day
+                schedule_version=pending_version,
+                weekday=day,
             )
             for day in normalized_days
         ])
 
     else:
-        # Create a new version effective today.
         _create_schedule_version(
             habit=habit,
             user=user,
             weekdays=normalized_days,
-            effective_from=today,
-            allow_today=True
+            effective_from=schedule_date,
         )
 
     return habit
-
-
 
 
 @transaction.atomic

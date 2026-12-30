@@ -151,6 +151,8 @@ def get_weekly_analytics(user, active_space=None):
         day_completed = 0
 
         for habit in habits:
+            if current_date < timezone.localdate(habit.created_at):
+                continue
             applicable_version = next(
                 (
                     version

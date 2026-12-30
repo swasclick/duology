@@ -18,7 +18,86 @@
         <a href="{% url 'home' %}" class="brand">Duology.</a>
 
         <nav>
-            
+            <div class="theme-controls" aria-label="Theme settings">
+    <div class="theme-switcher" role="group" aria-label="Color palette">
+        <button type="button" class="theme-btn" data-palette-toggle="pink" aria-pressed="true">
+            Pink
+        </button>
+        <button type="button" class="theme-btn" data-palette-toggle="blue" aria-pressed="false">
+            Blue
+        </button>
+    </div>
+
+    <div class="theme-switcher" role="group" aria-label="Color mode">
+        <button type="button" class="theme-btn" data-mode-toggle="light" aria-pressed="true">
+            Light
+        </button>
+        <button type="button" class="theme-btn" data-mode-toggle="dark" aria-pressed="false">
+            Dark
+        </button>
+    </div>
+</div>
+
+<script>
+(function () {
+    const PALETTE_KEY = "couple_palette";
+    const MODE_KEY = "couple_mode";
+    const root = document.documentElement;
+    const paletteBtns = document.querySelectorAll("[data-palette-toggle]");
+    const modeBtns = document.querySelectorAll("[data-mode-toggle]");
+
+    function prefersDark() {
+        return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    }
+
+    function applyTheme(palette, mode) {
+        const nextPalette = palette === "blue" ? "blue" : "pink";
+        const nextMode = mode === "dark" ? "dark" : "light";
+
+        root.setAttribute("data-palette", nextPalette);
+        root.setAttribute("data-mode", nextMode);
+
+        try {
+            localStorage.setItem(PALETTE_KEY, nextPalette);
+            localStorage.setItem(MODE_KEY, nextMode);
+        } catch (_) {}
+
+        paletteBtns.forEach((btn) => {
+            const active = btn.getAttribute("data-palette-toggle") === nextPalette;
+            btn.classList.toggle("active", active);
+            btn.setAttribute("aria-pressed", String(active));
+        });
+
+        modeBtns.forEach((btn) => {
+            const active = btn.getAttribute("data-mode-toggle") === nextMode;
+            btn.classList.toggle("active", active);
+            btn.setAttribute("aria-pressed", String(active));
+        });
+    }
+
+    let savedPalette = "pink";
+    let savedMode = prefersDark() ? "dark" : "light";
+    try {
+        savedPalette = localStorage.getItem(PALETTE_KEY) || "pink";
+        savedMode = localStorage.getItem(MODE_KEY) || savedMode;
+    } catch (_) {}
+
+    applyTheme(savedPalette, savedMode);
+
+    paletteBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+            applyTheme(btn.getAttribute("data-palette-toggle"), root.getAttribute("data-mode"));
+        });
+    });
+
+    modeBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+            applyTheme(root.getAttribute("data-palette"), btn.getAttribute("data-mode-toggle"));
+        });
+    });
+})();
+</script>
+
 {% if user.is_authenticated %}
     <a href="{% url 'dashboard' %}">Dashboard</a>
 

@@ -1,32 +1,36 @@
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ObjectDoesNotExist
 from django.db import transaction
-from django.shortcuts import render, redirect
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
-from apps.habits.models import HabitScheduleVersion
-from apps.habits.forms import HabitCreationForm
-from apps.habits.models import Habit, HabitSchedule
-from apps.relationships.models import SpaceMember
-from django.shortcuts import get_object_or_404
 
-from apps.habits.forms import HabitEditForm
-from apps.habits.models import Habit
-from apps.habits.services import update_habit, archive_habit, create_initial_schedule
+from apps.habits.forms import HabitCreationForm, HabitEditForm
+from apps.habits.models import Habit, HabitScheduleVersion
+from apps.habits.services import (
+    _get_authorized_habit,
+    archive_habit,
+    complete_habit,
+    create_initial_schedule,
+    undo_habit_completion,
+    update_habit,
+)
+
 
 @login_required
 def create_habit_view(request):
-    if request.method == "POST":
-        form = HabitCreationForm(request.POST)
+    form = HabitCreationForm(
+        request.POST or None,
+        user=request.user,
+    )
 
-        if form.is_valid():
-            scope = form.cleaned_data["scope"]
+    if request.method == "POST" and form.is_valid():
+        scope = form.cleaned_data["scope"]
+        space = form.cleaned_data["space"] if scope == "SHARED" else None
+        owner = request.user if scope == "PERSONAL" else None
 
-            scope = form.cleaned_data["scope"]
-            space = form.cleaned_data["space"] if scope == "SHARED" else None
-            owner = request.user if scope == "PERSONAL" else None
-            return redirect("create_habit")
-
+        try:
             with transaction.atomic():
                 habit = Habit.objects.create(
                     name=form.cleaned_data["name"],
@@ -40,31 +44,20 @@ def create_habit_view(request):
                 create_initial_schedule(
                     habit=habit,
                     user=request.user,
-                    weekdays=form.cleaned_data["weekdays"]
+                    weekdays=form.cleaned_data["weekdays"],
                 )
 
-            messages.success(
-                request,
-                "Habit created successfully!"
-            )
+            messages.success(request, "Habit created successfully!")
             return redirect("dashboard")
 
-    else:
-        form = HabitCreationForm()
+        except (ValueError, PermissionError) as error:
+            messages.error(request, str(error))
 
     return render(
         request,
         "habits/create.html",
         {"form": form},
     )
-
-from django.contrib import messages
-from django.contrib.auth.decorators import login_required
-from django.core.exceptions import ObjectDoesNotExist
-from django.shortcuts import redirect
-from django.utils import timezone
-
-from .services import complete_habit, undo_habit_completion
 
 
 @login_required
@@ -103,20 +96,14 @@ def habit_completion_view(request, habit_id):
 
 
 @login_required
-
-@login_required
 def edit_habit_view(request, habit_id):
-
     habit = get_object_or_404(
         Habit,
         id=habit_id,
         is_active=True,
     )
 
-    # Verify authorization.
-    from django.db import transaction
-    from apps.habits.services import _get_authorized_habit
-
+    # Check whether the current user can edit this habit.
     try:
         with transaction.atomic():
             _get_authorized_habit(habit_id, request.user)
@@ -127,12 +114,12 @@ def edit_habit_view(request, habit_id):
 
     today = timezone.localdate()
 
-    # Get the schedule version currently applicable.
+    # Find the schedule version currently in effect.
     current_version = (
         HabitScheduleVersion.objects
         .filter(
             habit=habit,
-            effective_from__lte=today
+            effective_from__lte=today,
         )
         .order_by("-effective_from")
         .first()
@@ -142,41 +129,52 @@ def edit_habit_view(request, habit_id):
         list(
             current_version.days.values_list(
                 "weekday",
-                flat=True
+                flat=True,
             )
         )
-        if current_version else []
+        if current_version
+        else []
     )
 
-    if request.method == "POST":
-        form = HabitEditForm(request.POST)
+    form = HabitEditForm(
+    request.POST or None,
+    user=request.user,
+    habit=habit,
+    initial={
+        "name": habit.name,
+        "description": habit.description,
+        "scope": habit.scope,
+        "space": habit.space_id,
+        "weekdays": current_weekdays,
+    },
+)
 
-        if form.is_valid():
+    if request.method == "POST" and form.is_valid():
+        try:
             update_habit(
                 habit_id=habit_id,
                 user=request.user,
                 name=form.cleaned_data["name"],
                 description=form.cleaned_data["description"],
                 weekdays=form.cleaned_data["weekdays"],
+                scope=form.cleaned_data["scope"],
+                space=form.cleaned_data["space"],
             )
 
-            messages.success(
-                request,
-                "Habit updated successfully!"
-            )
+            messages.success(request, "Habit updated successfully!")
             return redirect("dashboard")
 
-    else:
-        form = HabitEditForm(initial={
-            "name": habit.name,
-            "description": habit.description,
-            "weekdays": current_weekdays,
-        })
+        except (ValueError, PermissionError) as error:
+            messages.error(request, str(error))
 
-    return render(request, "habits/edit.html", {
-        "form": form,
-        "habit": habit,
-    })
+    return render(
+        request,
+        "habits/edit.html",
+        {
+            "form": form,
+            "habit": habit,
+        },
+    )
 
 
 @login_required
@@ -188,7 +186,7 @@ def delete_habit_view(request, habit_id):
         archive_habit(habit_id, request.user)
         messages.success(request, "Habit archived successfully!")
 
-    except ValueError as error:
+    except (ValueError, PermissionError) as error:
         messages.error(request, str(error))
 
     return redirect("dashboard")
