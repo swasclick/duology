@@ -278,6 +278,9 @@ def update_habit(
 ):
     habit = _get_authorized_habit(habit_id, user)
 
+    today = timezone.localdate()
+
+    # Update habit details.
     habit.name = name
     habit.description = description
 
@@ -285,24 +288,48 @@ def update_habit(
         update_fields=["name", "description", "updated_at"]
     )
 
-    # Default schedule changes to tomorrow.
-    if effective_from is None:
-        effective_from = timezone.localdate() + timedelta(days=1)
+    # Validate weekdays.
+    if isinstance(weekdays, (str, bytes)):
+        raise ValueError("Weekdays must be a collection of integers.")
 
-    # Remove an existing future version for this exact
-    # effective date before creating its replacement.
-    HabitScheduleVersion.objects.filter(
-        habit=habit,
-        effective_from=effective_from,
-        effective_from__gt=timezone.localdate()
-    ).delete()
+    try:
+        normalized_days = [int(day) for day in weekdays]
+    except (TypeError, ValueError):
+        raise ValueError("Invalid weekday values.")
 
-    _create_schedule_version(
+    if any(day < 0 or day > 6 for day in normalized_days):
+        raise ValueError("Weekdays must be between 0 and 6.")
+
+    if len(normalized_days) != len(set(normalized_days)):
+        raise ValueError("Duplicate weekdays are not allowed.")
+
+    # Find a schedule version effective today.
+    version = HabitScheduleVersion.objects.filter(
         habit=habit,
-        user=user,
-        weekdays=weekdays,
-        effective_from=effective_from
-    )
+        effective_from=today
+    ).first()
+
+    if version:
+        # Update today's version without creating a duplicate.
+        version.days.all().delete()
+
+        HabitScheduleDay.objects.bulk_create([
+            HabitScheduleDay(
+                schedule_version=version,
+                weekday=day
+            )
+            for day in normalized_days
+        ])
+
+    else:
+        # Create a new version effective today.
+        _create_schedule_version(
+            habit=habit,
+            user=user,
+            weekdays=normalized_days,
+            effective_from=today,
+            allow_today=True
+        )
 
     return habit
 

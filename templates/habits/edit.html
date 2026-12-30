@@ -23,7 +23,17 @@
             {{ form.description }}
             {{ form.description.errors }}
         </div>
+<div class="form-field">
+    {{ form.scope.label_tag }}
+    {{ form.scope }}
+    {{ form.scope.errors }}
+</div>
 
+<div class="form-field" id="space-field">
+    {{ form.space.label_tag }}
+    {{ form.space }}
+    {{ form.space.errors }}
+</div>
         <div class="form-field">
             <label>Repeat on</label>
             <div class="weekday-options">
@@ -37,5 +47,18 @@
         </button>
     </form>
 </div>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const scope = document.getElementById("id_scope");
+    const spaceField = document.getElementById("space-field");
 
+    function toggleSpaceField() {
+        spaceField.style.display =
+            scope.value === "SHARED" ? "block" : "none";
+    }
+
+    scope.addEventListener("change", toggleSpaceField);
+    toggleSpaceField();
+});
+</script>
 {% endblock %}

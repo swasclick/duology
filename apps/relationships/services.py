@@ -134,3 +134,44 @@ def accept_invitation(token, user):
     )
 
     return membership
+
+
+@transaction.atomic
+def rename_space(space_id, user, name):
+    space = Space.objects.select_for_update().get(pk=space_id)
+
+    is_owner = SpaceMember.objects.filter(
+        space=space,
+        user=user,
+        role=SpaceMember.Role.OWNER,
+    ).exists()
+
+    if not is_owner:
+        raise PermissionError(
+            "Only the Space owner can edit this Space."
+        )
+
+    space.name = name
+    space.save(update_fields=["name", "updated_at"])
+
+    return space
+
+
+@transaction.atomic
+def delete_space(space_id, user):
+    space = Space.objects.select_for_update().get(pk=space_id)
+
+    is_owner = SpaceMember.objects.filter(
+        space=space,
+        user=user,
+        role=SpaceMember.Role.OWNER,
+    ).exists()
+
+    if not is_owner:
+        raise PermissionError(
+            "Only the Space owner can delete this Space."
+        )
+
+    # Deletion handling for associated habits will be added
+    # after verifying the Habit.space foreign-key behaviour.
+    space.delete()

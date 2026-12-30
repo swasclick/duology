@@ -10,3 +10,12 @@ class SpaceCreationForm(forms.Form):
             "placeholder": "Give your Space a name",
         }),
     )
+
+
+class SpaceEditForm(forms.Form):
+    name = forms.CharField(
+        max_length=100,
+        widget=forms.TextInput(attrs={
+            "placeholder": "Enter Space name",
+        }),
+    )

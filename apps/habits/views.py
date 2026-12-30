@@ -3,7 +3,8 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.shortcuts import render, redirect
-
+from django.utils import timezone
+from apps.habits.models import HabitScheduleVersion
 from apps.habits.forms import HabitCreationForm
 from apps.habits.models import Habit, HabitSchedule
 from apps.relationships.models import SpaceMember
@@ -21,16 +22,10 @@ def create_habit_view(request):
         if form.is_valid():
             scope = form.cleaned_data["scope"]
 
-            membership = SpaceMember.objects.filter(
-                user=request.user
-            ).select_related("space").first()
-
-            if scope == "SHARED" and not membership:
-                messages.error(
-                    request,
-                    "You must join a Space before creating shared habits."
-                )
-                return redirect("create_habit")
+            scope = form.cleaned_data["scope"]
+            space = form.cleaned_data["space"] if scope == "SHARED" else None
+            owner = request.user if scope == "PERSONAL" else None
+            return redirect("create_habit")
 
             with transaction.atomic():
                 habit = Habit.objects.create(
@@ -38,8 +33,8 @@ def create_habit_view(request):
                     description=form.cleaned_data["description"],
                     scope=scope,
                     created_by=request.user,
-                    owner=request.user if scope == "PERSONAL" else None,
-                    space=membership.space if scope == "SHARED" else None,
+                    owner=owner,
+                    space=space,
                 )
 
                 create_initial_schedule(
@@ -108,15 +103,17 @@ def habit_completion_view(request, habit_id):
 
 
 @login_required
+
+@login_required
 def edit_habit_view(request, habit_id):
-    # Fetch only active habits.
+
     habit = get_object_or_404(
-        Habit.objects.prefetch_related("schedules"),
+        Habit,
         id=habit_id,
         is_active=True,
     )
 
-    # The service performs the actual authorization.
+    # Verify authorization.
     from django.db import transaction
     from apps.habits.services import _get_authorized_habit
 
@@ -124,9 +121,32 @@ def edit_habit_view(request, habit_id):
         with transaction.atomic():
             _get_authorized_habit(habit_id, request.user)
 
-    except ValueError as error:
+    except (ValueError, PermissionError) as error:
         messages.error(request, str(error))
         return redirect("dashboard")
+
+    today = timezone.localdate()
+
+    # Get the schedule version currently applicable.
+    current_version = (
+        HabitScheduleVersion.objects
+        .filter(
+            habit=habit,
+            effective_from__lte=today
+        )
+        .order_by("-effective_from")
+        .first()
+    )
+
+    current_weekdays = (
+        list(
+            current_version.days.values_list(
+                "weekday",
+                flat=True
+            )
+        )
+        if current_version else []
+    )
 
     if request.method == "POST":
         form = HabitEditForm(request.POST)
@@ -140,17 +160,17 @@ def edit_habit_view(request, habit_id):
                 weekdays=form.cleaned_data["weekdays"],
             )
 
-            messages.success(request, "Habit updated successfully!")
+            messages.success(
+                request,
+                "Habit updated successfully!"
+            )
             return redirect("dashboard")
 
     else:
         form = HabitEditForm(initial={
             "name": habit.name,
             "description": habit.description,
-            "weekdays": [
-                schedule.weekday
-                for schedule in habit.schedules.all()
-            ],
+            "weekdays": current_weekdays,
         })
 
     return render(request, "habits/edit.html", {

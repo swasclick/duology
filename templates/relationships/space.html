@@ -1,34 +1,65 @@
 
 {% extends "base.html" %}
 
+{% block title %}Manage Spaces | Duology{% endblock %}
+
 {% block content %}
 <div class="page-container">
-    <h1>Our Space</h1>
+    <h1>Manage Spaces</h1>
+    <p class="muted">Create and manage your shared workspaces.</p>
 
-    {% if memberships %}
-        {% for membership in memberships %}
-            <div class="habit-card">
-                <h2>{{ membership.space.name }}</h2>
-                <p>Your role: {{ membership.get_role_display }}</p>
+    <div class="form-container">
+        <h2>Create a new Space</h2>
 
-                <form method="POST"
-                      action="{% url 'invite_member' membership.space.id %}">
+        <form method="POST">
+            {% csrf_token %}
+
+            <div class="form-field">
+                {{ form.name.label_tag }}
+                {{ form.name }}
+                {{ form.name.errors }}
+            </div>
+
+            <button type="submit" class="primary-button">
+                Create Space
+            </button>
+        </form>
+    </div>
+
+    <h2>Your Spaces</h2>
+
+    {% for membership in memberships %}
+        <div class="habit-card">
+            <h3>{{ membership.space.name }}</h3>
+
+            <p class="muted">
+                Your role: {{ membership.get_role_display }}
+            </p>
+
+            <div class="habit-actions">
+                {% if membership.role == "OWNER" %}
+                    <a
+                        href="{% url 'edit_space' membership.space.id %}"
+                        class="secondary-button"
+                    >
+                        Edit
+                    </a>
+                {% endif %}
+
+                <form
+                    method="POST"
+                    action="{% url 'invite_member' membership.space.id %}"
+                >
                     {% csrf_token %}
-                    <button type="submit">
+                    <button type="submit" class="primary-button">
                         Generate invitation
                     </button>
                 </form>
             </div>
-        {% endfor %}
-    {% else %}
-        <h2>Create your Space</h2>
-
-        <form method="POST">
-            {% csrf_token %}
-            {{ form.as_p }}
-            <button type="submit">Create Space</button>
-        </form>
-    {% endif %}
+        </div>
+    {% empty %}
+        <p class="muted">You haven't joined any Spaces yet.</p>
+    {% endfor %}
 
     {% if request.session.invitation_link %}
         <div class="habit-card">

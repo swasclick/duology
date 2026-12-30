@@ -10,41 +10,40 @@ from apps.habits.models import (
     HabitLog,
     HabitScheduleVersion,
 )
-from apps.relationships.models import SpaceMember
 from apps.gamification.services import (
     get_xp_balance,
     get_level_stats,
 )
 
 
-def get_dashboard_data(user):
+def _get_visible_habits(user, active_space):
+    filters = Q(owner=user, scope="PERSONAL")
+
+    if active_space is not None:
+        filters |= Q(space=active_space, scope="SHARED")
+
+    return Habit.objects.filter(
+        filters,
+        is_active=True,
+    ).order_by("created_at")
+
+
+def get_dashboard_data(user, active_space=None):
     today = timezone.localdate()
 
-    # Find the Spaces this user belongs to.
-    space_ids = SpaceMember.objects.filter(
-        user=user
-    ).values_list("space_id", flat=True)
-
-    # Fetch personal and shared habits.
-    habits = Habit.objects.filter(
-        Q(owner=user) | Q(space_id__in=space_ids),
-        is_active=True
-    ).distinct().order_by("created_at")
-
+    habits = list(_get_visible_habits(user, active_space))
     habit_ids = [habit.id for habit in habits]
 
-    # Fetch schedule versions applicable up to today.
     versions = (
         HabitScheduleVersion.objects
         .filter(
             habit_id__in=habit_ids,
-            effective_from__lte=today
+            effective_from__lte=today,
         )
         .prefetch_related("days")
         .order_by("habit_id", "-effective_from")
     )
 
-    # Latest applicable schedule version for each habit.
     schedule_map = {}
 
     for version in versions:
@@ -53,11 +52,10 @@ def get_dashboard_data(user):
                 day.weekday for day in version.days.all()
             ]
 
-    # Fetch this user's completion logs for today.
     logs = HabitLog.objects.filter(
         habit_id__in=habit_ids,
         user=user,
-        date=today
+        date=today,
     ).values("habit_id", "is_completed")
 
     log_map = {
@@ -74,7 +72,7 @@ def get_dashboard_data(user):
         streak = get_streak_stats(
             habit,
             user,
-            as_of=today
+            as_of=today,
         )
 
         result.append({
@@ -101,29 +99,18 @@ def get_dashboard_data(user):
     }
 
 
-def get_weekly_analytics(user):
+def get_weekly_analytics(user, active_space=None):
     today = timezone.localdate()
-
     week_start = today - timedelta(days=today.weekday())
 
-    space_ids = SpaceMember.objects.filter(
-        user=user
-    ).values_list("space_id", flat=True)
+    habits = list(_get_visible_habits(user, active_space))
+    habit_ids = [habit.id for habit in habits]
 
-    habits = Habit.objects.filter(
-        Q(owner=user, scope="PERSONAL") |
-        Q(space_id__in=space_ids, scope="SHARED"),
-        is_active=True,
-    )
-
-    habit_ids = list(habits.values_list("id", flat=True))
-
-    # Fetch all historical schedule versions relevant to this week.
     versions = (
         HabitScheduleVersion.objects
         .filter(
             habit_id__in=habit_ids,
-            effective_from__lte=today
+            effective_from__lte=today,
         )
         .prefetch_related("days")
         .order_by("habit_id", "-effective_from")
@@ -138,54 +125,50 @@ def get_weekly_analytics(user):
             "effective_from": version.effective_from,
             "weekdays": {
                 day.weekday for day in version.days.all()
-            }
+            },
         })
+
+    week_dates = [
+        week_start + timedelta(days=offset)
+        for offset in range((today - week_start).days + 1)
+    ]
+
+    logs = HabitLog.objects.filter(
+        habit_id__in=habit_ids,
+        user=user,
+        date__range=(week_start, today),
+        is_completed=True,
+    ).values_list("habit_id", "date")
+
+    completed_logs = set(logs)
 
     total = 0
     completed = 0
-
     daily_stats = []
 
-    for offset in range((today - week_start).days + 1):
-        current_date = week_start + timedelta(days=offset)
-
+    for current_date in week_dates:
         day_total = 0
         day_completed = 0
 
         for habit in habits:
-            # Find the schedule version applicable on this date.
             applicable_version = next(
                 (
                     version
-                    for version in versions_by_habit.get(
-                        habit.id, []
-                    )
+                    for version in versions_by_habit.get(habit.id, [])
                     if version["effective_from"] <= current_date
                 ),
-                None
+                None,
             )
 
             if applicable_version is None:
                 continue
 
-            scheduled = (
-                current_date.weekday()
-                in applicable_version["weekdays"]
-            )
-
-            if not scheduled:
+            if current_date.weekday() not in applicable_version["weekdays"]:
                 continue
 
             day_total += 1
 
-            is_completed = HabitLog.objects.filter(
-                habit=habit,
-                user=user,
-                date=current_date,
-                is_completed=True,
-            ).exists()
-
-            if is_completed:
+            if (habit.id, current_date) in completed_logs:
                 day_completed += 1
 
         total += day_total

@@ -5,6 +5,7 @@ from .forms import RegistrationForm
 from django.contrib.auth.decorators import login_required
 from apps.analytics.services import get_dashboard_data
 from apps.analytics.services import get_weekly_analytics
+from apps.relationships.context_processors import get_active_space_for_request
 
 def register_view(request):
 
@@ -34,16 +35,20 @@ def register_view(request):
     )
 
 
+
 @login_required
 def dashboard_view(request):
-    from apps.analytics.services import (
-        get_dashboard_data,
-        get_weekly_analytics,
+    active_space = get_active_space_for_request(request)
+
+    context = get_dashboard_data(
+        request.user,
+        active_space=active_space,
     )
 
-    context = get_dashboard_data(request.user)
-
-    weekly_data = get_weekly_analytics(request.user)
+    weekly_data = get_weekly_analytics(
+        request.user,
+        active_space=active_space,
+    )
 
     context.update(weekly_data)
 

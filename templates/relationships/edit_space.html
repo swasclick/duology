@@ -1,0 +1,29 @@
+
+{% extends "base.html" %}
+
+{% block title %}Edit Space | Duology{% endblock %}
+
+{% block content %}
+<div class="form-container">
+    <h1>Edit Space</h1>
+    <p class="muted">Change the name of {{ space.name }}.</p>
+
+    <form method="POST">
+        {% csrf_token %}
+
+        <div class="form-field">
+            {{ form.name.label_tag }}
+            {{ form.name }}
+            {{ form.name.errors }}
+        </div>
+
+        <button type="submit" class="primary-button">
+            Save changes
+        </button>
+
+        <a href="{% url 'space' %}" class="secondary-button">
+            Cancel
+        </a>
+    </form>
+</div>
+{% endblock %}
