@@ -6,8 +6,8 @@ from django.utils import timezone
 
 def get_streak_stats(habit, user, as_of=None):
     """
-    Calculate current and longest streaks for a user
-    completing a particular habit.
+    Calculate current and longest streaks using historically
+    applicable schedule versions.
 
     Streaks count consecutive scheduled completions,
     not consecutive calendar days.
@@ -15,21 +15,39 @@ def get_streak_stats(habit, user, as_of=None):
 
     evaluation_date = as_of or timezone.localdate()
 
-    # Get the weekdays on which this habit is scheduled.
-    scheduled_weekdays = set(
-        habit.schedules.values_list("weekday", flat=True)
-    )
+    start_date = timezone.localdate(habit.created_at)
 
-    if not scheduled_weekdays:
+    if start_date > evaluation_date:
         return {
             "current_streak": 0,
             "longest_streak": 0,
         }
 
-    # Find the date on which the habit was created.
-    start_date = timezone.localdate(habit.created_at)
+    # Fetch all schedule versions applicable up to the
+    # evaluation date, including their weekdays.
+    versions = list(
+        habit.schedule_versions
+        .filter(effective_from__lte=evaluation_date)
+        .prefetch_related("days")
+        .order_by("effective_from")
+    )
 
-    # Fetch all completed logs for this user and habit.
+    if not versions:
+        return {
+            "current_streak": 0,
+            "longest_streak": 0,
+        }
+
+    # Convert versions into (effective_date, weekdays) pairs.
+    version_data = [
+    (
+        version.effective_from,
+        {day.weekday for day in version.days.all()}
+    )
+    for version in versions
+]
+
+    # Fetch completed logs.
     completed_dates = set(
         habit.logs.filter(
             user=user,
@@ -39,29 +57,47 @@ def get_streak_stats(habit, user, as_of=None):
         ).values_list("date", flat=True)
     )
 
-    # If today is scheduled but not completed, do not
-    # break the streak until the day has ended.
-    cutoff_date = evaluation_date
-
-    if (
-        evaluation_date == timezone.localdate()
-        and evaluation_date.weekday() in scheduled_weekdays
-        and evaluation_date not in completed_dates
-    ):
-        cutoff_date -= timedelta(days=1)
-
-    # Generate all scheduled dates up to the cutoff.
+    # Generate scheduled dates using the version applicable
+    # to each individual calendar date.
     scheduled_dates = []
+
+    version_index = 0
+    current_weekdays = set()
 
     current_date = start_date
 
-    while current_date <= cutoff_date:
-        if current_date.weekday() in scheduled_weekdays:
+    while current_date <= evaluation_date:
+
+        # Advance to the latest version effective on this date.
+        while (
+            version_index < len(version_data)
+            and version_data[version_index][0] <= current_date
+        ):
+            current_weekdays = version_data[version_index][1]
+            version_index += 1
+
+        if current_date.weekday() in current_weekdays:
             scheduled_dates.append(current_date)
 
         current_date += timedelta(days=1)
 
-    # Calculate the longest streak.
+    # If today is scheduled but incomplete, do not break
+    # the current streak until the day has ended.
+    cutoff_date = evaluation_date
+
+    if (
+        evaluation_date == timezone.localdate()
+        and evaluation_date in scheduled_dates
+        and evaluation_date not in completed_dates
+    ):
+        cutoff_date -= timedelta(days=1)
+
+    scheduled_dates = [
+        date for date in scheduled_dates
+        if date <= cutoff_date
+    ]
+
+    # Calculate longest streak.
     longest_streak = 0
     running_streak = 0
 
@@ -75,8 +111,7 @@ def get_streak_stats(habit, user, as_of=None):
         else:
             running_streak = 0
 
-    # Calculate the current streak by moving backwards
-    # from the latest scheduled date.
+    # Calculate current streak.
     current_streak = 0
 
     for scheduled_date in reversed(scheduled_dates):

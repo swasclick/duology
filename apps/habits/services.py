@@ -266,6 +266,8 @@ from apps.habits.models import HabitSchedule
 
 
 @transaction.atomic
+
+@transaction.atomic
 def update_habit(
     habit_id,
     user,
@@ -283,6 +285,18 @@ def update_habit(
         update_fields=["name", "description", "updated_at"]
     )
 
+    # Default schedule changes to tomorrow.
+    if effective_from is None:
+        effective_from = timezone.localdate() + timedelta(days=1)
+
+    # Remove an existing future version for this exact
+    # effective date before creating its replacement.
+    HabitScheduleVersion.objects.filter(
+        habit=habit,
+        effective_from=effective_from,
+        effective_from__gt=timezone.localdate()
+    ).delete()
+
     _create_schedule_version(
         habit=habit,
         user=user,
@@ -291,6 +305,7 @@ def update_habit(
     )
 
     return habit
+
 
 
 

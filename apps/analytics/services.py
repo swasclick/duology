@@ -1,13 +1,20 @@
+
+from datetime import timedelta
+
 from django.utils import timezone
 from django.db.models import Q
+
 from apps.streaks.services import get_streak_stats
-from apps.habits.models import Habit, HabitSchedule, HabitLog
+from apps.habits.models import (
+    Habit,
+    HabitLog,
+    HabitScheduleVersion,
+)
 from apps.relationships.models import SpaceMember
-from apps.gamification.services import get_xp_balance
-from datetime import timedelta
-from django.db.models import Q
-from apps.habits.models import HabitLog, HabitSchedule
-from apps.gamification.services import get_level_stats
+from apps.gamification.services import (
+    get_xp_balance,
+    get_level_stats,
+)
 
 
 def get_dashboard_data(user):
@@ -26,23 +33,32 @@ def get_dashboard_data(user):
 
     habit_ids = [habit.id for habit in habits]
 
-    # Fetch schedules for all these habits in one query.
-    schedules = HabitSchedule.objects.filter(
-        habit_id__in=habit_ids
-    ).values("habit_id", "weekday")
+    # Fetch schedule versions applicable up to today.
+    versions = (
+        HabitScheduleVersion.objects
+        .filter(
+            habit_id__in=habit_ids,
+            effective_from__lte=today
+        )
+        .prefetch_related("days")
+        .order_by("habit_id", "-effective_from")
+    )
 
-    # Fetch only this user's logs for today.
+    # Latest applicable schedule version for each habit.
+    schedule_map = {}
+
+    for version in versions:
+        if version.habit_id not in schedule_map:
+            schedule_map[version.habit_id] = [
+                day.weekday for day in version.days.all()
+            ]
+
+    # Fetch this user's completion logs for today.
     logs = HabitLog.objects.filter(
         habit_id__in=habit_ids,
         user=user,
         date=today
     ).values("habit_id", "is_completed")
-
-    schedule_map = {}
-    for item in schedules:
-        schedule_map.setdefault(item["habit_id"], []).append(
-            item["weekday"]
-        )
 
     log_map = {
         item["habit_id"]: item["is_completed"]
@@ -54,7 +70,12 @@ def get_dashboard_data(user):
     for habit in habits:
         scheduled_days = schedule_map.get(habit.id, [])
         completed = log_map.get(habit.id, False)
-        streak = get_streak_stats(habit, user, as_of=today)
+
+        streak = get_streak_stats(
+            habit,
+            user,
+            as_of=today
+        )
 
         result.append({
             "id": habit.id,
@@ -69,16 +90,17 @@ def get_dashboard_data(user):
         })
 
     return {
-    "date": today.isoformat(),
-    "habits": result,
-    "completed_count": sum(
-        1 for habit in result if habit["completed_today"]
-    ),
-    **get_level_stats(user),
-    "xp_balance": get_xp_balance(user),
-}
-    
-    
+        "date": today.isoformat(),
+        "habits": result,
+        "completed_count": sum(
+            1 for habit in result
+            if habit["completed_today"]
+        ),
+        **get_level_stats(user),
+        "xp_balance": get_xp_balance(user),
+    }
+
+
 def get_weekly_analytics(user):
     today = timezone.localdate()
 
@@ -92,7 +114,32 @@ def get_weekly_analytics(user):
         Q(owner=user, scope="PERSONAL") |
         Q(space_id__in=space_ids, scope="SHARED"),
         is_active=True,
-    ).prefetch_related("schedules")
+    )
+
+    habit_ids = list(habits.values_list("id", flat=True))
+
+    # Fetch all historical schedule versions relevant to this week.
+    versions = (
+        HabitScheduleVersion.objects
+        .filter(
+            habit_id__in=habit_ids,
+            effective_from__lte=today
+        )
+        .prefetch_related("days")
+        .order_by("habit_id", "-effective_from")
+    )
+
+    versions_by_habit = {}
+
+    for version in versions:
+        versions_by_habit.setdefault(
+            version.habit_id, []
+        ).append({
+            "effective_from": version.effective_from,
+            "weekdays": {
+                day.weekday for day in version.days.all()
+            }
+        })
 
     total = 0
     completed = 0
@@ -106,9 +153,25 @@ def get_weekly_analytics(user):
         day_completed = 0
 
         for habit in habits:
-            scheduled = habit.schedules.filter(
-                weekday=current_date.weekday()
-            ).exists()
+            # Find the schedule version applicable on this date.
+            applicable_version = next(
+                (
+                    version
+                    for version in versions_by_habit.get(
+                        habit.id, []
+                    )
+                    if version["effective_from"] <= current_date
+                ),
+                None
+            )
+
+            if applicable_version is None:
+                continue
+
+            scheduled = (
+                current_date.weekday()
+                in applicable_version["weekdays"]
+            )
 
             if not scheduled:
                 continue
