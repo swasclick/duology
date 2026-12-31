@@ -1706,7 +1706,113 @@ button:active,
     font-weight: 500;
     transition: background 0.2s ease;
 }
+/* ================================
+   Archived Habits Modal
+================================ */
 
-.back-button:hover {
-    background: var(--surface-hover);
+.archived-habits-btn {
+    padding: 9px 16px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: var(--bg-subtle);
+    color: var(--text-primary);
+    cursor: pointer;
+    font-weight: 500;
+    transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.archived-habits-btn:hover {
+    background: var(--bg-hover);
+    border-color: var(--border-strong);
+}
+
+.archived-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: rgba(0, 0, 0, 0.55);
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+}
+
+.archived-modal.show {
+    display: flex;
+}
+
+.archived-modal-content {
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+    width: 100%;
+    max-width: 480px;
+    max-height: 75vh;
+    border-radius: var(--radius-lg);
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    box-shadow: var(--shadow-md);
+}
+
+.archived-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+}
+
+.archived-modal-header h2 {
+    margin: 0;
+    font-size: 18px;
+    color: var(--text-primary);
+}
+
+.archived-modal-header button {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 26px;
+    cursor: pointer;
+}
+
+.archived-modal-header button:hover {
+    color: var(--danger-text);
+}
+
+.archived-habits-list {
+    overflow-y: auto;
+    max-height: 55vh;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+}
+
+.archived-habits-list::-webkit-scrollbar {
+    width: 6px;
+}
+
+.archived-habits-list::-webkit-scrollbar-thumb {
+    background: var(--border-strong);
+    border-radius: var(--radius-pill);
+}
+
+.archived-habit-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 4px;
+    border-bottom: 1px solid var(--border-color);
+    color: var(--text-primary);
+}
+
+.archived-scope {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+.empty-archived {
+    text-align: center;
+    padding: 25px 0;
+    color: var(--text-muted);
 }

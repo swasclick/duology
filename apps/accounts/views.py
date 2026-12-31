@@ -1,4 +1,5 @@
-
+from django.db.models import Q
+from apps.habits.models import Habit
 from django.shortcuts import render, redirect
 from django.contrib.auth import login
 from .forms import RegistrationForm
@@ -78,7 +79,23 @@ def dashboard_view(request):
             .exclude(user=request.user)
             .select_related("user")
         )
+    # Archived habits visible in the current dashboard.
+    archived_filters = Q(
+        owner=request.user,
+        scope=Habit.Scope.PERSONAL,
+    )
 
+    if active_space:
+        archived_filters |= Q(
+            space=active_space,
+            scope=Habit.Scope.SHARED,
+        )
+
+    context["archived_habits"] = (
+        Habit.objects
+        .filter(archived_filters, is_active=False)
+        .order_by("-updated_at")
+    )
     return render(
         request,
         "dashboard/index.html",

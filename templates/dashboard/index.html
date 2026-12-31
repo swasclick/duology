@@ -40,6 +40,11 @@
         <button type="button" id="toggleEasterEggs" class="egg-toggle-btn" aria-pressed="true">
             💌 Eggs: On
         </button>
+        {% if not read_only %}
+    <button type="button" id="archivedHabitsBtn" class="archived-habits-btn">
+        Archived Habits
+    </button>
+{% endif %}
     </div>
 </section>
 
@@ -387,6 +392,33 @@
 {{ xp_progression|json_script:"xp-progression-data" }}
 {{ level_ups|json_script:"level-up-data" }}
 
+{% if not read_only %}
+<div id="archivedHabitsModal" class="archived-modal">
+    <div class="archived-modal-content">
+
+        <div class="archived-modal-header">
+            <h3>Archived Habits</h3>
+            <button type="button" id="closeArchivedModal">&times;</button>
+        </div>
+
+        <div class="archived-habits-list">
+            {% for habit in archived_habits %}
+                <div class="archived-habit-item">
+                    <span>{{ habit.name }}</span>
+                    <span class="archived-scope">
+                        {{ habit.get_scope_display }}
+                    </span>
+                </div>
+            {% empty %}
+                <p class="empty-archived">
+                    No archived habits yet.
+                </p>
+            {% endfor %}
+        </div>
+
+    </div>
+</div>
+{% endif %}
 
 <!-- CHART.JS -->
 
@@ -982,5 +1014,24 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
 });
+const archivedBtn = document.getElementById("archivedHabitsBtn");
+const archivedModal = document.getElementById("archivedHabitsModal");
+const closeArchivedBtn = document.getElementById("closeArchivedModal");
+
+if (archivedBtn && archivedModal) {
+    archivedBtn.addEventListener("click", () => {
+        archivedModal.classList.add("show");
+    });
+
+    closeArchivedBtn.addEventListener("click", () => {
+        archivedModal.classList.remove("show");
+    });
+
+    archivedModal.addEventListener("click", (event) => {
+        if (event.target === archivedModal) {
+            archivedModal.classList.remove("show");
+        }
+    });
+}
 </script>
 {% endblock %}
