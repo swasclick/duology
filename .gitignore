@@ -9,3 +9,5 @@ htmlcov/
 staticfiles/
 .idea/
 .vscode/
+venv/
+__pycache__/
