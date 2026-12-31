@@ -1,4 +1,3 @@
-
 {% extends "base.html" %}
 
 {% block title %}Dashboard | Duology{% endblock %}
@@ -6,182 +5,960 @@
 {% block content %}
 
 <section class="dashboard-header">
-    <div>
-        <p class="eyebrow">YOUR SPACE</p>
-        <h1>Good to see you, {{ user.display_name|default:user.username }}.</h1>
-        <p class="muted">Small steps, consistent progress.</p>
+    <div class="dashboard-heading">
+        <span class="user-greeting">Hi, {{ user.get_full_name|default:user.username|title }}</span>
+        <h2>
+            {% if active_space %}
+                {{ active_space.name }}
+            {% else %}
+                Personal Dashboard
+            {% endif %}
+        </h2>
     </div>
 
-    <div class="date-display">
-        {{ date }}
+    <div class="header-actions">
+        <span class="date-display">{{ date }}</span>
+        <button type="button" id="toggleEasterEggs" class="egg-toggle-btn" aria-pressed="true">
+            💌 Eggs: On
+        </button>
     </div>
 </section>
 
-<section class="stats-grid">
-    <div class="stat-card">
-        <p>Total habits</p>
-        <h2>{{ habits|length }}</h2>
+
+<!-- COMPACT OVERVIEW -->
+
+<section class="overview-bar">
+
+    <div class="mini-stat-box">
+        <h4>Today</h4>
+        <div class="mini-stat-row">
+            <span>Habits</span>
+            <strong>{{ habits|length }}</strong>
+        </div>
+        <div class="mini-stat-row">
+            <span>Completed</span>
+            <strong>{{ completed_count }}</strong>
+        </div>
+        <div class="mini-stat-row">
+            <span>XP</span>
+            <strong>{{ xp_balance }} XP</strong>
+        </div>
+        <p class="mini-stat-subtext">
+            Level {{ level }} · {{ xp_in_level }}/100 XP to next level
+        </p>
     </div>
 
-    <div class="stat-card">
-    <p>Completed today</p>
-    <h2>{{ completed_count }}</h2>
-    </div>
-    <div class="stat-card">
-    <p>Total XP</p>
-    <h2>{{ xp_balance }} XP</h2>
-    <p>{{ xp_remaining }} XP to next level</p>
-</div>
-</section>
-
-<section class="habits-section">
-    <div class="section-heading">
-        <h2>Your habits</h2>
-        <a href="{% url 'create-habit' %}" class="primary-button">
-    + New habit
-</a>
-        <span>{{ habits|length }} habits</span>
-    </div>
-
-    {% if habits %}
-        <div class="habit-grid">
-            <section class="weekly-section">
-    <h2>This Week</h2>
-
-    <div class="weekly-summary">
-        <div>
-            <h3>{{ completion_rate }}%</h3>
-            <p>Completion rate</p>
+    <div class="mini-stat-box">
+        <h4>This Week</h4>
+        <div class="mini-stat-row">
+            <span>Completion</span>
+            <strong>{{ completion_rate }}%</strong>
+        </div>
+        <div class="mini-stat-row">
+            <span>Habits done</span>
+            <strong>{{ weekly_completed }}/{{ weekly_total }}</strong>
         </div>
 
-        <div>
-            <h3>{{ weekly_completed }}/{{ weekly_total }}</h3>
-            <p>Habits completed</p>
-        </div>
-    </div>
-
-    <div class="weekly-days">
-        {% for day in daily_stats %}
-            <div class="weekly-day">
-                <span>{{ day.day }}</span>
-
-                <div class="day-progress">
+        <div class="weekly-days-mini">
+            {% for day in daily_stats %}
+                <span class="day-chip" title="{{ day.day }}">
+                    <em>{{ day.day|slice:":1" }}</em>
                     {% if day.total %}
                         {{ day.completed }}/{{ day.total }}
                     {% else %}
                         —
                     {% endif %}
-                </div>
+                </span>
+            {% endfor %}
+        </div>
+    </div>
+
+</section>
+
+
+<!-- ANALYTICS CHARTS -->
+
+<section class="analytics-section">
+
+    <div class="section-heading">
+        <h2>Progress Analytics</h2>
+    </div>
+
+    <div class="charts-grid">
+
+        <div class="chart-card">
+            <h3>Daily Completion Rate</h3>
+            <div class="chart-container">
+                <canvas id="dailyCompletionChart"></canvas>
             </div>
-        {% endfor %}
+        </div>
+
+        <div class="chart-card">
+            <h3>Habit Completion Ranking</h3>
+            <div class="chart-container">
+                <canvas id="habitRankingChart"></canvas>
+            </div>
+        </div>
+
+        <div class="chart-card">
+            <h3>XP Progression</h3>
+            <div class="chart-container">
+                <canvas id="xpProgressionChart"></canvas>
+            </div>
+        </div>
+
     </div>
 </section>
+
+
+<!-- HABIT LIST -->
+
+<section class="habits-section">
+
+    <div class="section-heading">
+        <div>
+            <h2>Your Habits</h2>
+            <span>{{ habits|length }} habits</span>
+        </div>
+
+        <a href="{% url 'create-habit' %}" class="primary-button">
+            + New habit
+        </a>
+    </div>
+
+
+    {% if habits %}
+
+        <div class="habit-list-scroll">
+        <div class="habit-list">
+
             {% for habit in habits %}
-                <article class="habit-card">
 
-                    <div class="habit-card-top">
-                        <span class="scope-tag">
-                            {{ habit.scope|title }}
-                        </span>
+                <article class="habit-row" data-habit-row>
 
-                        {% if habit.completed_today %}
-                            <span class="status completed">Completed</span>
-                        {% elif habit.due_today %}
-                            <span class="status pending">Pending</span>
-                        {% else %}
-                            <span class="status neutral">Not scheduled</span>
-                        {% endif %}
-                    </div>
-<div class="habit-actions">
+                    <!-- COLLAPSED ROW -->
 
-    <a href="{% url 'edit_habit' habit.id %}"
-       class="secondary-button">
-        Edit
-    </a>
+                    <div class="habit-row-summary"
+                         tabindex="0"
+                         role="button"
+                         aria-expanded="false"
+                         aria-label="Expand {{ habit.name }}"
+                         data-habit-toggle>
 
-    <form method="POST"
-          action="{% url 'delete_habit' habit.id %}"
-          onsubmit="return confirm('Are you sure you want to archive this habit?');">
+                        <div class="habit-row-main">
 
-        {% csrf_token %}
+                            <h3>{{ habit.name }}</h3>
 
-        <button type="submit" class="danger-button">
-            Delete
-        </button>
-    </form>
+                            <span class="scope-tag">
+                                {{ habit.scope|title }}
+                            </span>
 
-</div>
+                        </div>
 
-                    <h3>{{ habit.name }}</h3>
 
-                    {% if habit.description %}
-                        <p class="muted">{{ habit.description }}</p>
-                    {% endif %}
-
-                    <p class="schedule">
-                        Scheduled days:
-                        {% for day in habit.scheduled_days %}
-                            {{ day|add:1 }}{% if not forloop.last %}, {% endif %}
-                        {% empty %}
-                            No schedule
-                        {% endfor %}
-                    </p>
-                    <div class="streak-info">
-                    <div>
-                        <span class="streak-value">
-                            {{ habit.current_streak }}
-                        </span>
-                        <span class="streak-label">Current streak</span>
-                    </div>
-
-                    <div>
-                        <span class="streak-value">
-                            {{ habit.longest_streak }}
-                        </span>
-                        <span class="streak-label">Personal best</span>
-                    </div>
-                </div>
-                                        
-                    {% if habit.due_today %}
-
-                        <form method="POST"
-                            action="{% url 'habit-completion' habit.id %}"
-                            class="completion-form">
-
-                            {% csrf_token %}
+                        <div class="habit-row-status">
 
                             {% if habit.completed_today %}
-                                <button type="submit"
-                                        name="action"
-                                        value="undo"
-                                        class="undo-button">
-                                    Undo completion
-                                </button>
+                                <span class="status completed">Completed</span>
+                            {% elif habit.due_today %}
+                                <span class="status pending">Pending</span>
                             {% else %}
-                                <button type="submit"
-                                        name="action"
-                                        value="complete"
-                                        class="primary-button">
-                                    Mark as complete
-                                </button>
+                                <span class="status neutral">Not scheduled</span>
                             {% endif %}
 
-                        </form>
+                            {% if habit.due_today %}
+                                <form method="POST"
+                                      action="{% url 'habit-completion' habit.id %}"
+                                      class="quick-completion-form"
+                                      data-preserve-scroll
+                                      data-completion-form>
+                                    {% csrf_token %}
 
-                    {% endif %}
+                                    {% if habit.completed_today %}
+                                        <button type="submit"
+                                                name="action"
+                                                value="undo"
+                                                class="undo-button">
+                                            Undo
+                                        </button>
+                                    {% else %}
+                                        <button type="submit"
+                                                name="action"
+                                                value="complete"
+                                                class="primary-button">
+                                            Complete
+                                        </button>
+                                    {% endif %}
+                                </form>
+                            {% endif %}
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- EXPANDED CONTENT -->
+
+                    <div class="habit-row-details" data-habit-details>
+
+                        {% if habit.description %}
+                            <p class="muted">
+                                {{ habit.description }}
+                            </p>
+                        {% endif %}
+
+
+                        <div class="habit-detail-info">
+
+                            <div>
+                                <span class="detail-label">Scheduled days</span>
+
+                                <p>
+                                    {% for day in habit.scheduled_days %}
+                                        {{ day|add:1 }}{% if not forloop.last %}, {% endif %}
+                                    {% empty %}
+                                        No schedule
+                                    {% endfor %}
+                                </p>
+                            </div>
+
+
+                            <div>
+                                <span class="detail-label">Current streak</span>
+                                <p>{{ habit.current_streak }} days</p>
+                            </div>
+
+
+                            <div>
+                                <span class="detail-label">Personal best</span>
+                                <p>{{ habit.longest_streak }} days</p>
+                            </div>
+
+                        </div>
+
+
+                        <div class="habit-actions">
+
+                            <a href="{% url 'edit_habit' habit.id %}"
+                               class="secondary-button">
+                                Edit
+                            </a>
+
+
+                            <form method="POST"
+                                  action="{% url 'delete_habit' habit.id %}"
+                                  onsubmit="return confirm('Are you sure you want to archive this habit?');">
+
+                                {% csrf_token %}
+
+                                <button type="submit" class="danger-button">
+                                    Archive
+                                </button>
+
+                            </form>
+
+
+                            <button type="button"
+                                    class="secondary-button habit-stats-button"
+                                    data-habit-id="{{ habit.id }}"
+                                    data-stats-url="{% url 'habit-stats' habit.id %}">
+                                Habit Stats
+                            </button>
+
+                        </div>
+
+                    </div>
 
                 </article>
 
             {% endfor %}
 
         </div>
+        </div>
 
     {% else %}
+
         <div class="empty-state">
             <h3>No habits yet.</h3>
             <p>Create your first habit to start tracking progress.</p>
         </div>
+
     {% endif %}
+
 </section>
 
+<!-- HABIT STATS MODAL -->
+
+<div class="stats-modal-overlay" id="habitStatsModal" hidden>
+    <div class="stats-modal">
+
+        <div class="stats-modal-header">
+            <div>
+                <h2 id="statsHabitName">Habit Stats</h2>
+                <p id="statsUserName"></p>
+            </div>
+
+            <button type="button"
+                    class="modal-close"
+                    id="closeStatsModal"
+                    aria-label="Close">
+                &times;
+            </button>
+        </div>
+
+        <div class="stats-controls">
+            <select id="statsMemberSelect" hidden></select>
+
+            <div class="month-navigation">
+                <button type="button" id="previousStatsMonth" aria-label="Previous month">&larr;</button>
+                <span id="statsMonth"></span>
+                <button type="button" id="nextStatsMonth" aria-label="Next month">&rarr;</button>
+            </div>
+        </div>
+
+        <div class="stats-summary">
+            <div class="stat-card">
+                <p>Completion rate</p>
+                <h3 id="statsCompletionRate">—</h3>
+            </div>
+
+            <div class="stat-card">
+                <p>Completed days</p>
+                <h3 id="statsCompletedDays">—</h3>
+            </div>
+
+            <div class="stat-card">
+                <p>XP earned</p>
+                <h3 id="statsXP">—</h3>
+            </div>
+        </div>
+
+        <div class="stats-calendar">
+            <div class="calendar-heading">
+                <span>Mon</span>
+                <span>Tue</span>
+                <span>Wed</span>
+                <span>Thu</span>
+                <span>Fri</span>
+                <span>Sat</span>
+                <span>Sun</span>
+            </div>
+
+            <div id="statsCalendarGrid" class="calendar-grid"></div>
+        </div>
+
+        <div class="calendar-legend">
+            <span><i class="completed-dot"></i> Completed</span>
+            <span><i class="missed-dot"></i> Missed</span>
+            <span><i class="unscheduled-dot"></i> Not scheduled</span>
+        </div>
+
+        <p id="statsError" class="stats-error"></p>
+
+    </div>
+</div>
+
+<!-- CHART DATA -->
+
+{{ daily_completion_stats|json_script:"daily-completion-data" }}
+{{ habit_completion_ranking|json_script:"habit-ranking-data" }}
+{{ xp_progression|json_script:"xp-progression-data" }}
+{{ level_ups|json_script:"level-up-data" }}
+
+
+<!-- CHART.JS -->
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+
+// -----------------------------
+// EASTER EGG MESSAGES
+// Add as many as you like — one is picked at random each time.
+// -----------------------------
+const COUPLE_MESSAGES = [
+    "Proud of you for showing up today 💕",
+    "Every habit you keep is a love letter to your future self 💞",
+    "Two hearts, one streak. Keep going! 🔥",
+    "Small steps today, big adventures together tomorrow 🌷",
+    "You + consistency = unstoppable duo 💗",
+    "Future you is already thanking present you 💌"
+];
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    // -----------------------------
+    // EASTER EGG TOGGLE + TOASTS
+    // -----------------------------
+
+    const EGG_STORAGE_KEY = "duology_eggs_enabled";
+    const EGG_PENDING_KEY = "duology_show_egg";
+    const eggToggleBtn = document.getElementById("toggleEasterEggs");
+
+    function eggsEnabled() {
+        return localStorage.getItem(EGG_STORAGE_KEY) !== "false";
+    }
+
+    function updateEggToggleLabel() {
+        if (!eggToggleBtn) return;
+        const enabled = eggsEnabled();
+        eggToggleBtn.textContent = enabled ? "💌 Eggs: On" : "💌 Eggs: Off";
+        eggToggleBtn.setAttribute("aria-pressed", String(enabled));
+    }
+
+    function showCoupleToast() {
+        if (!eggsEnabled()) return;
+
+        const message = COUPLE_MESSAGES[
+            Math.floor(Math.random() * COUPLE_MESSAGES.length)
+        ];
+
+        const toast = document.createElement("div");
+        toast.className = "couple-toast";
+
+        const text = document.createElement("span");
+        text.textContent = message;
+
+        const close = document.createElement("button");
+        close.type = "button";
+        close.className = "couple-toast-close";
+        close.setAttribute("aria-label", "Dismiss");
+        close.textContent = "×";
+
+        toast.appendChild(text);
+        toast.appendChild(close);
+        document.body.appendChild(toast);
+
+        requestAnimationFrame(() => toast.classList.add("show"));
+
+        function dismiss() {
+            toast.classList.remove("show");
+            setTimeout(() => toast.remove(), 300);
+        }
+
+        close.addEventListener("click", dismiss);
+        setTimeout(dismiss, 5000);
+    }
+
+    if (eggToggleBtn) {
+        updateEggToggleLabel();
+
+        eggToggleBtn.addEventListener("click", function () {
+            localStorage.setItem(EGG_STORAGE_KEY, String(!eggsEnabled()));
+            updateEggToggleLabel();
+        });
+    }
+
+    // Show a toast right after a habit was just completed.
+    if (sessionStorage.getItem(EGG_PENDING_KEY)) {
+        sessionStorage.removeItem(EGG_PENDING_KEY);
+        setTimeout(showCoupleToast, 400);
+    } else if (Math.random() < 0.2) {
+        // Occasional surprise on a plain visit.
+        setTimeout(showCoupleToast, 1200);
+    }
+
+    document.querySelectorAll("[data-completion-form]").forEach(form => {
+        form.addEventListener("submit", function () {
+            const completeBtn = form.querySelector('button[type="submit"][value="complete"]');
+            if (completeBtn) {
+                sessionStorage.setItem(EGG_PENDING_KEY, "1");
+            }
+        });
+    });
+
+
+    // -----------------------------
+    // READ BACKEND DATA
+    // -----------------------------
+
+    const dailyData = JSON.parse(
+        document.getElementById("daily-completion-data").textContent
+    );
+
+    const rankingData = JSON.parse(
+        document.getElementById("habit-ranking-data").textContent
+    );
+
+    const xpData = JSON.parse(
+        document.getElementById("xp-progression-data").textContent
+    );
+
+    const levelUpData = JSON.parse(
+        document.getElementById("level-up-data").textContent
+    );
+
+
+    // -----------------------------
+    // DAILY COMPLETION CHART
+    // -----------------------------
+
+    const dailyCanvas = document.getElementById("dailyCompletionChart");
+
+    if (dailyCanvas) {
+        new Chart(dailyCanvas, {
+            type: "line",
+            data: {
+                labels: dailyData.map(item => item.label),
+                datasets: [{
+                    label: "Completion rate (%)",
+                    data: dailyData.map(item => item.percentage),
+                    borderWidth: 2,
+                    tension: 0.3,
+                    spanGaps: false,
+                    fill: true,
+                    pointRadius: 3,
+                    pointHoverRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100,
+                        ticks: {
+                            callback: value => value + "%"
+                        }
+                    }
+                },
+                plugins: {
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const item = dailyData[context.dataIndex];
+
+                                if (item.percentage === null) {
+                                    return "No scheduled habits";
+                                }
+
+                                return `${item.percentage}% (${item.completed}/${item.total})`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+
+    // -----------------------------
+    // HABIT RANKING CHART
+    // -----------------------------
+
+    const rankingCanvas = document.getElementById("habitRankingChart");
+
+    if (rankingCanvas) {
+        new Chart(rankingCanvas, {
+            type: "bar",
+            data: {
+                labels: rankingData.map(item => item.name),
+                datasets: [{
+                    label: "Completion rate (%)",
+                    data: rankingData.map(item => item.completion_rate),
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                indexAxis: "y",
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: {
+                        beginAtZero: true,
+                        max: 100,
+                        ticks: {
+                            callback: value => value + "%"
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const item = rankingData[context.dataIndex];
+                                return `${item.completion_rate}% (${item.completed}/${item.total})`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+
+    // -----------------------------
+    // XP PROGRESSION CHART
+    // -----------------------------
+
+    const xpCanvas = document.getElementById("xpProgressionChart");
+
+    if (xpCanvas) {
+        const xpLabels = xpData.map(item => item.date);
+        const levelUpMap = {};
+
+        levelUpData.forEach(event => {
+            levelUpMap[event.date] = event;
+        });
+
+        const levelUpMarkers = xpData.map(item => {
+            const event = levelUpMap[item.date];
+            return event ? event.xp : null;
+        });
+
+        new Chart(xpCanvas, {
+            type: "line",
+            data: {
+                labels: xpLabels,
+                datasets: [
+                    {
+                        label: "Total XP",
+                        data: xpData.map(item => item.xp),
+                        borderWidth: 2,
+                        tension: 0.25,
+                        pointRadius: 2,
+                        pointHoverRadius: 5
+                    },
+                    {
+                        label: "Level up",
+                        data: levelUpMarkers,
+                        showLine: false,
+                        pointRadius: 8,
+                        pointHoverRadius: 11,
+                        pointStyle: "triangle"
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: {
+                    intersect: false,
+                    mode: "index"
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: "Cumulative XP"
+                        }
+                    }
+                },
+                plugins: {
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                if (context.datasetIndex === 1) {
+                                    const event = levelUpMap[
+                                        xpLabels[context.dataIndex]
+                                    ];
+
+                                    if (event) {
+                                        return `Reached Level ${event.level}`;
+                                    }
+                                }
+
+                                return `Total XP: ${context.raw}`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+
+    // -----------------------------
+    // EXPANDABLE HABIT ROWS
+    // -----------------------------
+
+    const habitRows = document.querySelectorAll("[data-habit-row]");
+
+    habitRows.forEach(row => {
+        const toggle = row.querySelector("[data-habit-toggle]");
+
+        if (!toggle) return;
+
+        function expand() {
+            row.classList.add("expanded");
+            toggle.setAttribute("aria-expanded", "true");
+        }
+
+        function collapse() {
+            row.classList.remove("expanded");
+            toggle.setAttribute("aria-expanded", "false");
+        }
+
+        function toggleExpansion() {
+            if (row.classList.contains("expanded")) {
+                collapse();
+            } else {
+                expand();
+            }
+        }
+
+        row.addEventListener("pointerenter", function(event) {
+            if (event.pointerType === "mouse") {
+                expand();
+            }
+        });
+
+        row.addEventListener("pointerleave", function(event) {
+            if (event.pointerType === "mouse") {
+                collapse();
+            }
+        });
+
+        toggle.addEventListener("click", function() {
+            toggleExpansion();
+        });
+
+        toggle.addEventListener("keydown", function(event) {
+            if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                toggleExpansion();
+            }
+        });
+    });
+
+
+    // -----------------------------
+    // HABIT STATS MODAL
+    // -----------------------------
+
+    const statsModal = document.getElementById("habitStatsModal");
+    const statsClose = document.getElementById("closeStatsModal");
+    const statsMemberSelect = document.getElementById("statsMemberSelect");
+    const statsMonthLabel = document.getElementById("statsMonth");
+    const statsCalendarGrid = document.getElementById("statsCalendarGrid");
+
+    let currentStatsUrl = "";
+    let currentStatsMonth = new Date();
+    let currentStatsMembers = [];
+    let currentStatsUserId = null;
+
+    function formatMonth(date) {
+        return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+    }
+
+    async function loadHabitStats() {
+        const params = new URLSearchParams({
+            month: formatMonth(currentStatsMonth)
+        });
+
+        if (currentStatsUserId !== null) {
+            params.set("user_id", currentStatsUserId);
+        }
+
+        document.getElementById("statsError").textContent = "";
+        statsCalendarGrid.textContent = "Loading...";
+
+        try {
+            const response = await fetch(`${currentStatsUrl}?${params}`);
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.error || "Unable to load statistics.");
+            }
+
+            document.getElementById("statsHabitName").textContent =
+                data.habit.name;
+
+            document.getElementById("statsUserName").textContent =
+                `Statistics for ${data.target_user.name}`;
+
+            document.getElementById("statsCompletionRate").textContent =
+                `${data.average_completion_rate}%`;
+
+            document.getElementById("statsCompletedDays").textContent =
+                `${data.completed_days}/${data.scheduled_days}`;
+
+            document.getElementById("statsXP").textContent =
+                `${data.xp_earned} XP`;
+
+            statsMonthLabel.textContent = currentStatsMonth.toLocaleDateString(
+                "en-US",
+                { month: "long", year: "numeric" }
+            );
+
+            renderStatsCalendar(data.calendar);
+
+            // Populate member selector once per modal opening.
+            if (currentStatsMembers.length === 0) {
+                currentStatsMembers = data.members;
+
+                if (data.members.length > 1) {
+                    statsMemberSelect.hidden = false;
+                    statsMemberSelect.innerHTML = "";
+
+                    data.members.forEach(member => {
+                        const option = document.createElement("option");
+                        option.value = member.id;
+                        option.textContent = member.name;
+                        statsMemberSelect.appendChild(option);
+                    });
+
+                    statsMemberSelect.value = data.target_user.id;
+                }
+            }
+
+        } catch (error) {
+            statsCalendarGrid.innerHTML = "";
+            document.getElementById("statsError").textContent = error.message;
+        }
+    }
+
+
+    // -----------------------------
+    // RENDER STATS CALENDAR
+    // -----------------------------
+
+    function renderStatsCalendar(days) {
+        statsCalendarGrid.innerHTML = "";
+
+        const firstDate = new Date(
+            currentStatsMonth.getFullYear(),
+            currentStatsMonth.getMonth(),
+            1
+        );
+
+        // Monday-first calendar.
+        const offset = (firstDate.getDay() + 6) % 7;
+
+        for (let i = 0; i < offset; i++) {
+            const blank = document.createElement("div");
+            statsCalendarGrid.appendChild(blank);
+        }
+
+        days.forEach(day => {
+            const cell = document.createElement("div");
+
+            cell.className = `calendar-day ${day.status}`;
+            cell.textContent = day.day;
+            cell.title = `${day.date}: ${day.status.replace("_", " ")}`;
+
+            statsCalendarGrid.appendChild(cell);
+        });
+    }
+
+
+    // -----------------------------
+    // OPEN STATS MODAL
+    // -----------------------------
+
+    document.querySelectorAll(".habit-stats-button").forEach(button => {
+        button.addEventListener("click", function () {
+            currentStatsUrl = this.dataset.statsUrl;
+
+            currentStatsMonth = new Date();
+            currentStatsMonth.setDate(1);
+
+            currentStatsMembers = [];
+            currentStatsUserId = null;
+
+            statsMemberSelect.hidden = true;
+            statsMemberSelect.innerHTML = "";
+
+            statsModal.hidden = false;
+            requestAnimationFrame(() => statsModal.classList.add("open"));
+
+            loadHabitStats();
+        });
+    });
+
+
+    // -----------------------------
+    // MEMBER SELECTION
+    // -----------------------------
+
+    statsMemberSelect.addEventListener("change", function () {
+        currentStatsUserId = this.value;
+        loadHabitStats();
+    });
+
+
+    // -----------------------------
+    // MONTH NAVIGATION
+    // -----------------------------
+
+    document.getElementById("previousStatsMonth").addEventListener("click", function () {
+        currentStatsMonth.setMonth(currentStatsMonth.getMonth() - 1);
+        loadHabitStats();
+    });
+
+    document.getElementById("nextStatsMonth").addEventListener("click", function () {
+        const today = new Date();
+
+        if (
+            currentStatsMonth.getFullYear() > today.getFullYear() ||
+            (
+                currentStatsMonth.getFullYear() === today.getFullYear() &&
+                currentStatsMonth.getMonth() >= today.getMonth()
+            )
+        ) {
+            return;
+        }
+
+        currentStatsMonth.setMonth(currentStatsMonth.getMonth() + 1);
+        loadHabitStats();
+    });
+
+
+    // -----------------------------
+    // CLOSE STATS MODAL
+    // -----------------------------
+
+    function closeStatsModal() {
+        statsModal.classList.remove("open");
+        setTimeout(() => { statsModal.hidden = true; }, 200);
+    }
+
+    statsClose.addEventListener("click", closeStatsModal);
+
+    statsModal.addEventListener("click", function (event) {
+        if (event.target === statsModal) {
+            closeStatsModal();
+        }
+    });
+
+    document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && !statsModal.hidden) {
+            closeStatsModal();
+        }
+    });
+
+
+    // -----------------------------
+    // PRESERVE SCROLL POSITION
+    // -----------------------------
+
+    const savedScroll = sessionStorage.getItem("duologyScrollPosition");
+
+    if (savedScroll !== null) {
+        window.addEventListener("load", function() {
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    window.scrollTo(0, Number(savedScroll));
+                    sessionStorage.removeItem("duologyScrollPosition");
+                });
+            });
+        });
+    }
+
+    document.querySelectorAll("[data-preserve-scroll]").forEach(form => {
+        form.addEventListener("submit", function() {
+            sessionStorage.setItem(
+                "duologyScrollPosition",
+                window.scrollY
+            );
+        });
+    });
+
+});
+</script>
 {% endblock %}

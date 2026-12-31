@@ -18,6 +18,9 @@
         <a href="{% url 'home' %}" class="brand">Duology.</a>
 
         <nav>
+            <span class="nav-user-name">
+    {{ request.user.get_short_name|default:request.user.username }}
+</span>
             <div class="theme-controls" aria-label="Theme settings">
     <div class="theme-switcher" role="group" aria-label="Color palette">
         <button type="button" class="theme-btn" data-palette-toggle="pink" aria-pressed="true">
