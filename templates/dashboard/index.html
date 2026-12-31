@@ -6,14 +6,33 @@
 
 <section class="dashboard-header">
     <div class="dashboard-heading">
-        <span class="user-greeting">Hi, {{ user.get_full_name|default:user.username|title }}</span>
         <h2>
-            {% if active_space %}
-                {{ active_space.name }}
-            {% else %}
-                Personal Dashboard
-            {% endif %}
-        </h2>
+    {% if read_only %}
+        {{ partner.get_full_name|default:partner.username }}'s Progress
+    {% elif active_space %}
+        {{ active_space.name }}
+    {% else %}
+        Personal Dashboard
+    {% endif %}
+</h2>
+{% if read_only %}
+    <a href="{% url 'dashboard' %}" class="back-button">
+        ← Back to Dashboard
+    </a>
+{% endif %}
+        {% if space_members %}
+    <div class="partner-progress-links">
+        {% for membership in space_members %}
+            <a
+                href="{% url 'partner-dashboard' active_space.id membership.user.id %}"
+                class="secondary-button"
+            >
+                View {{ membership.user.get_full_name|default:membership.user.username }}'s Progress
+            </a>
+        {% endfor %}
+    </div>
+{% endif %}
+
     </div>
 
     <div class="header-actions">
@@ -121,9 +140,11 @@
             <span>{{ habits|length }} habits</span>
         </div>
 
-        <a href="{% url 'create-habit' %}" class="primary-button">
-            + New habit
-        </a>
+        {% if not read_only %}
+    <a href="{% url 'create-habit' %}" class="primary-button">
+        + New habit
+    </a>
+{% endif %}
     </div>
 
 
@@ -166,7 +187,7 @@
                                 <span class="status neutral">Not scheduled</span>
                             {% endif %}
 
-                            {% if habit.due_today %}
+                            {% if habit.due_today and not read_only %}
                                 <form method="POST"
                                       action="{% url 'habit-completion' habit.id %}"
                                       class="quick-completion-form"
@@ -236,7 +257,7 @@
 
                         </div>
 
-
+                        {% if not read_only %}
                         <div class="habit-actions">
 
                             <a href="{% url 'edit_habit' habit.id %}"
@@ -266,6 +287,7 @@
                             </button>
 
                         </div>
+                        {% endif %}
 
                     </div>
 

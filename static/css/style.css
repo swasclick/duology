@@ -388,7 +388,9 @@ footer:hover::after {
 .dashboard-heading {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    align-items: center;
+    gap: 12px;
+    padding: 9px 16px;
 }
 
 .user-greeting {
@@ -1021,6 +1023,7 @@ footer:hover::after {
     display: inline-flex;
     align-items: center;
     margin-left: 8px;
+    
 }
 
 .weekday-options ul {
@@ -1690,4 +1693,20 @@ button:active,
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
     }
+}.back-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 16px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    color: var(--text-primary);
+    text-decoration: none;
+    font-size: 0.9rem;
+    font-weight: 500;
+    transition: background 0.2s ease;
+}
+
+.back-button:hover {
+    background: var(--surface-hover);
 }

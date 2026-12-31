@@ -2,11 +2,13 @@
 from django.urls import path
 from django.contrib.auth import views as auth_views
 
-from .views import register_view, dashboard_view
-
+from .views import (
+    register_view,
+    dashboard_view,
+    partner_dashboard_view,
+)
 
 urlpatterns = [
-
     path(
         "register/",
         register_view,
@@ -31,5 +33,11 @@ urlpatterns = [
         "dashboard/",
         dashboard_view,
         name="dashboard"
+    ),
+
+    path(
+        "spaces/<int:space_id>/members/<int:member_id>/progress/",
+        partner_dashboard_view,
+        name="partner-dashboard"
     ),
 ]
