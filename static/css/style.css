@@ -1816,3 +1816,285 @@ button:active,
     padding: 25px 0;
     color: var(--text-muted);
 }
+/* ==============================
+   CHALLENGES
+============================== */
+
+.challenge-form {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    max-width: 760px;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.form-group label {
+    font-weight: 600;
+    font-size: 0.95rem;
+}
+
+.form-group input,
+.form-group textarea,
+.form-group select {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid var(--border-color, #d8d8df);
+    border-radius: 10px;
+    background: var(--card-bg, #fff);
+    color: var(--text-color, #222);
+    font: inherit;
+    box-sizing: border-box;
+}
+
+.form-group textarea {
+    min-height: 110px;
+    resize: vertical;
+}
+
+.form-group input:focus,
+.form-group textarea:focus,
+.form-group select:focus {
+    outline: none;
+    border-color: var(--accent-color, #8b7cf6);
+}
+
+.challenge-habit-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+    margin-top: 8px;
+}
+
+.challenge-habit-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 13px;
+    border: 1px solid var(--border-color, #d8d8df);
+    border-radius: 10px;
+    cursor: pointer;
+    background: var(--card-bg, #fff);
+}
+
+.challenge-habit-option input {
+    width: auto;
+    accent-color: var(--accent-color, #8b7cf6);
+}
+
+.challenge-habit-option:hover {
+    border-color: var(--accent-color, #8b7cf6);
+}
+
+.form-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+}
+
+.challenge-form .errorlist {
+    color: #d9534f;
+    font-size: 0.85rem;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.challenge-form .helptext {
+    color: var(--muted-color, #777);
+    font-size: 0.85rem;
+}
+
+@media (max-width: 600px) {
+    .challenge-habit-options {
+        grid-template-columns: 1fr;
+    }
+
+    .form-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .form-actions a,
+    .form-actions button {
+        width: 100%;
+        text-align: center;
+    }
+}/* Challenge form layout */
+.challenge-form {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    max-width: 760px;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.form-group > label {
+    font-size: 0.95rem;
+    font-weight: 600;
+}
+
+/* Text inputs, dropdowns and textareas */
+.challenge-form input:not([type="checkbox"]),
+.challenge-form select,
+.challenge-form textarea {
+    width: 100%;
+    min-height: 44px;
+    padding: 11px 14px;
+    border: 1px solid var(--border-color, #d8d8df);
+    border-radius: 10px;
+    background: var(--card-bg, #fff);
+    color: var(--text-color, #222);
+    font: inherit;
+    font-size: 0.95rem;
+    box-sizing: border-box;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.challenge-form textarea {
+    min-height: 110px;
+    resize: vertical;
+}
+
+.challenge-form input:focus,
+.challenge-form select:focus,
+.challenge-form textarea:focus {
+    outline: none;
+    border-color: var(--accent-color, #8b7cf6);
+    box-shadow: 0 0 0 3px
+        color-mix(in srgb, var(--accent-color, #8b7cf6) 15%, transparent);
+}
+
+/* Date inputs */
+.challenge-form input[type="date"] {
+    cursor: pointer;
+}
+
+/* Habit selection */
+.challenge-habit-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+    margin-top: 8px;
+}
+
+.challenge-habit-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 13px 15px;
+    border: 1px solid var(--border-color, #d8d8df);
+    border-radius: 10px;
+    background: var(--card-bg, #fff);
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+}
+
+.challenge-habit-option:hover {
+    border-color: var(--accent-color, #8b7cf6);
+}
+
+.challenge-habit-option input[type="checkbox"] {
+    width: 17px;
+    height: 17px;
+    margin: 0;
+    accent-color: var(--accent-color, #8b7cf6);
+    cursor: pointer;
+}
+
+/* Help text and validation */
+.challenge-form small {
+    font-size: 0.83rem;
+    color: var(--muted-color, #777);
+}
+
+.challenge-form .errorlist {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: #d9534f;
+    font-size: 0.85rem;
+}
+
+/* Form buttons */
+.form-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+}
+
+/* Responsive */
+@media (max-width: 600px) {
+    .challenge-habit-options {
+        grid-template-columns: 1fr;
+    }
+
+    .form-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .form-actions > * {
+        width: 100%;
+        text-align: center;
+    }
+}
+.challenge-form input:not([type="checkbox"]),
+.challenge-form select,
+.challenge-form textarea , .challenge-habit-option{
+    width: 100%;
+    min-height: 44px;
+    padding: 11px 14px;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    background: var(--surface-color);
+    color: var(--text-color);
+    font: inherit;
+    font-size: 0.95rem;
+    box-sizing: border-box;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    color-scheme: light dark;
+}
+
+.challenge-form input::placeholder,
+.challenge-form textarea::placeholder {
+    color: var(--muted-color);
+}
+input::placeholder,
+textarea::placeholder {
+    opacity: 0.45;
+}
+.challenge-form input:hover,
+.challenge-form select:hover,
+.challenge-form textarea:hover,
+.challenge-habit-option:hover {
+    border-color: var(--accent);
+}
+
+.challenge-form input:focus,
+.challenge-form select:focus,
+.challenge-form textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+}   
+.challenge-habit-option input[type="checkbox"] {
+    accent-color: var(--accent);
+}
+
+.challenge-form input[type="checkbox"] {
+    accent-color: var(--accent);
+}

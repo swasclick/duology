@@ -103,7 +103,9 @@
 
 {% if user.is_authenticated %}
     <a href="{% url 'dashboard' %}">Dashboard</a>
-
+    {% if active_space %}
+    <a href="{% url 'challenge_list' %}">Challenges</a>
+{% endif %}
     <div class="space-dropdown">
         <details>
             <summary>

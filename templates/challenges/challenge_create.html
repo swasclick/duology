@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block title %}Create Challenge | Duology{% endblock %}
+
+{% block content %}
+<section class="dashboard-header">
+    <div class="dashboard-heading">
+        <h2>Create a Challenge</h2>
+        <p class="muted">Set up a competition for members of {{ space.name }}.</p>
+    </div>
+
+    <div class="header-actions">
+        <a href="{% url 'challenge_list' %}" class="secondary-button">
+            Back to Challenges
+        </a>
+    </div>
+</section>
+
+<section class="habits-section">
+    <form method="post" class="challenge-form">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+            <div class="message error">
+                {{ form.non_field_errors }}
+            </div>
+        {% endif %}
+
+        <div class="form-group">
+            <label for="{{ form.name.id_for_label }}">Challenge name</label>
+            {{ form.name }}
+            {{ form.name.errors }}
+        </div>
+
+        <div class="form-group">
+            <label for="{{ form.description.id_for_label }}">Description</label>
+            {{ form.description }}
+            {{ form.description.errors }}
+        </div>
+
+        <div class="form-group">
+            <label for="{{ form.challenge_type.id_for_label }}">Challenge type</label>
+            {{ form.challenge_type }}
+            {{ form.challenge_type.errors }}
+        </div>
+
+        <div class="form-group">
+            <label for="{{ form.start_date.id_for_label }}">Start date</label>
+            {{ form.start_date }}
+            {{ form.start_date.errors }}
+        </div>
+
+        <div class="form-group" id="end-date-field">
+    <label for="{{ form.end_date.id_for_label }}">End date</label>
+    {{ form.end_date }}
+    {{ form.end_date.errors }}
+    <small id="perfect-week-hint" class="muted" style="display: none;">
+        Perfect Week runs for exactly 7 days from the selected start date.
+    </small>
+</div>
+
+        <div class="form-group" id="target-field">
+            <label for="{{ form.target.id_for_label }}">Completion target</label>
+            {{ form.target }}
+            <small class="muted">
+                Number of completed habit instances required to win.
+            </small>
+            {{ form.target.errors }}
+        </div>
+
+        <div class="form-group">
+            <label>Habits included in this challenge</label>
+            <p class="muted">
+                Select the shared habits participants will compete on.
+            </p>
+
+            <div class="challenge-habit-options">
+                {% for checkbox in form.habits %}
+                    <label class="challenge-habit-option">
+                        {{ checkbox.tag }}
+                        <span>{{ checkbox.choice_label }}</span>
+                    </label>
+                {% empty %}
+                    <p class="muted">No active shared habits are available in this Space.</p>
+                {% endfor %}
+            </div>
+
+            {{ form.habits.errors }}
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="primary-button">
+                Create Challenge
+            </button>
+
+            <a href="{% url 'challenge_list' %}" class="secondary-button">
+                Cancel
+            </a>
+        </div>
+    </form>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+    const challengeType = document.getElementById(
+        "{{ form.challenge_type.id_for_label }}"
+    );
+
+    const targetField = document.getElementById("target-field");
+    const endDateField = document.getElementById("end-date-field");
+    const perfectWeekHint = document.getElementById("perfect-week-hint");
+
+    function updateFields() {
+        const type = challengeType.value;
+
+        const isFirstToTarget = type === "FIRST_TO_TARGET";
+        const isPerfectWeek = type === "PERFECT_WEEK";
+
+        targetField.style.display = isFirstToTarget ? "block" : "none";
+
+        endDateField.style.display = isPerfectWeek ? "none" : "flex";
+
+        perfectWeekHint.style.display = isPerfectWeek ? "block" : "none";
+    }
+
+    challengeType.addEventListener("change", updateFields);
+    updateFields();
+});
+</script>
+{% endblock %}

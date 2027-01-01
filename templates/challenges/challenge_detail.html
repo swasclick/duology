@@ -1,0 +1,233 @@
+{% extends "base.html" %}
+
+{% block title %}{{ challenge.name }} | Duology{% endblock %}
+
+{% block content %}
+
+<section class="dashboard-header">
+    <div class="dashboard-heading">
+        <h2>{{ challenge.name }}</h2>
+        <p class="muted">{{ challenge.get_challenge_type_display }}</p>
+    </div>
+
+    <div class="header-actions">
+        <a href="{% url 'challenge_list' %}" class="secondary-button">
+            Back to Challenges
+        </a>
+
+        {% if challenge.created_by == request.user and challenge.status != "COMPLETED" and challenge.status != "CANCELLED" %}
+            <form method="post" action="{% url 'challenge_cancel' challenge.id %}">
+                {% csrf_token %}
+                <button type="submit" class="danger-button"
+                        onclick="return confirm('Cancel this challenge?')">
+                    Cancel Challenge
+                </button>
+            </form>
+        {% endif %}
+    </div>
+</section>
+
+<section class="habits-section">
+
+    <div class="section-heading">
+        <div>
+            <h2>Challenge Overview</h2>
+        </div>
+        <span class="status
+            {% if challenge.status == 'ACTIVE' %}completed
+            {% elif challenge.status == 'CANCELLED' %}pending
+            {% else %}neutral{% endif %}">
+            {{ challenge.get_status_display }}
+        </span>
+    </div>
+
+    {% if challenge.description %}
+        <p>{{ challenge.description }}</p>
+    {% endif %}
+
+    <div class="habit-detail-info">
+        <div>
+            <span class="detail-label">Start date</span>
+            <p>{{ challenge.start_date|date:"M d, Y" }}</p>
+        </div>
+
+        <div>
+            <span class="detail-label">End date</span>
+            <p>{{ challenge.end_date|date:"M d, Y" }}</p>
+        </div>
+
+        <div>
+            <span class="detail-label">Participants</span>
+            <p>{{ participants|length }}</p>
+        </div>
+
+        <div>
+            <span class="detail-label">Created by</span>
+            <p>{{ challenge.created_by.get_short_name|default:challenge.created_by.username }}</p>
+        </div>
+
+        {% if challenge.challenge_type == "FIRST_TO_TARGET" %}
+            <div>
+                <span class="detail-label">Target</span>
+                <p>{{ challenge.target }} completions</p>
+            </div>
+        {% endif %}
+    </div>
+</section>
+
+<section class="habits-section">
+    <div class="section-heading">
+        <div>
+            <h2>Included Habits</h2>
+        </div>
+    </div>
+
+    <div class="habit-list">
+        {% for entry in habits %}
+            <article class="habit-row">
+                <div class="habit-row-summary">
+                    <div class="habit-row-main">
+                        <h3>{{ entry.habit.name }}</h3>
+                    </div>
+                </div>
+            </article>
+        {% empty %}
+            <div class="empty-state">
+                <p>No habits have been added to this challenge.</p>
+            </div>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="habits-section">
+    <div class="section-heading">
+        <div>
+            <h2>Leaderboard</h2>
+            <span>
+                {% if challenge.status == "UPCOMING" %}
+                    Available when the challenge starts.
+                {% else %}
+                    {{ scores|length }} participants
+                {% endif %}
+            </span>
+        </div>
+    </div>
+
+    {% if challenge.status == "UPCOMING" %}
+        <div class="empty-state">
+            <h3>Challenge hasn't started yet.</h3>
+            <p>The leaderboard will become available on {{ challenge.start_date|date:"M d, Y" }}.</p>
+        </div>
+
+    {% elif scores %}
+        <div class="habit-list">
+            {% for result in scores %}
+                <article class="habit-row">
+                    <div class="habit-row-summary">
+                        <div class="habit-row-main">
+                            <h3>
+                                {% if forloop.counter == 1 %}1st{% elif forloop.counter == 2 %}2nd{% elif forloop.counter == 3 %}3rd{% else %}{{ forloop.counter }}th{% endif %}
+                                · {{ result.user.get_short_name|default:result.user.username }}
+                            </h3>
+                        </div>
+
+                        <div class="habit-row-status">
+                            {% if challenge.challenge_type == "HIGHEST_CONSISTENCY" %}
+                                <span class="status completed">
+                                    {{ result.consistency|floatformat:1 }}%
+                                </span>
+                            {% elif challenge.challenge_type == "LONGEST_STREAK" %}
+                                <span class="status completed">
+                                    {{ result.longest_streak }} days
+                                </span>
+                            {% elif challenge.challenge_type == "PERFECT_WEEK" %}
+                                <span class="status completed">
+                                    {{ result.perfect_weeks }} weeks
+                                </span>
+                            {% else %}
+                                <span class="status completed">
+                                    {{ result.completed }} completions
+                                </span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="habit-row-details">
+                        <div class="habit-detail-info">
+                            <div>
+                                <span class="detail-label">Completed</span>
+                                <p>{{ result.completed }}</p>
+                            </div>
+                            <div>
+                                <span class="detail-label">Scheduled</span>
+                                <p>{{ result.scheduled }}</p>
+                            </div>
+                            <div>
+                                <span class="detail-label">Consistency</span>
+                                <p>{{ result.consistency|floatformat:1 }}%</p>
+                            </div>
+                            <div>
+                                <span class="detail-label">Longest streak</span>
+                                <p>{{ result.longest_streak }} days</p>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+            {% endfor %}
+        </div>
+
+    {% else %}
+        <div class="empty-state">
+            <h3>No leaderboard data yet.</h3>
+            <p>Results will appear as participants complete their habits.</p>
+        </div>
+    {% endif %}
+</section>
+
+{% if challenge.status == "COMPLETED" %}
+<section class="habits-section">
+    <div class="section-heading">
+        <h2>Final Result</h2>
+    </div>
+
+    {% if winner %}
+        {% if winner.0 %}
+            <h3>It's a tie!</h3>
+            {% for tied_winner in winner %}
+                <p>{{ tied_winner.user.get_short_name|default:tied_winner.user.username }}</p>
+            {% endfor %}
+        {% else %}
+            <h3>Winner: {{ winner.user.get_short_name|default:winner.user.username }}</h3>
+        {% endif %}
+    {% else %}
+        <p class="muted">No winner could be determined.</p>
+    {% endif %}
+</section>
+{% endif %}
+
+<section class="habits-section">
+    <div class="section-heading">
+        <h2>Participants</h2>
+    </div>
+
+    <div class="habit-list">
+        {% for participant in participants %}
+            <article class="habit-row">
+                <div class="habit-row-summary">
+                    <div class="habit-row-main">
+                        <h3>
+                            {{ participant.user.get_short_name|default:participant.user.username }}
+                        </h3>
+                    </div>
+                    {% if participant.user == request.user %}
+                        <span class="scope-tag">You</span>
+                    {% endif %}
+                </div>
+            </article>
+        {% empty %}
+            <p class="muted">No participants found.</p>
+        {% endfor %}
+    </div>
+</section>
+
+{% endblock %}

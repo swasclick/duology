@@ -229,8 +229,14 @@ def complete_habit(habit_id, user, date=None, xp_amount=10):
     # Award XP. The XP service prevents duplicate rewards.
     award_habit_xp(log, amount=xp_amount)
 
-    return log
+    # Check whether this completion finishes a challenge.
+    from apps.challenges.services import (
+        check_first_to_target_challenges,
+    )
 
+    check_first_to_target_challenges(log)
+
+    return log
 
 @transaction.atomic
 def undo_habit_completion(habit_id, user, date):

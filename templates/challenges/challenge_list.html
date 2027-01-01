@@ -1,0 +1,121 @@
+```django
+{% extends "base.html" %}
+
+{% block title %}Challenges | Duology{% endblock %}
+
+{% block content %}
+
+<section class="dashboard-header">
+    <div class="dashboard-heading">
+        <h2>{{ space.name }} · Challenges</h2>
+        <p class="muted">Compete, stay consistent, and build better habits together.</p>
+    </div>
+
+    <div class="header-actions">
+        <a href="{% url 'challenge_create' %}" class="primary-button">
+            + Create Challenge
+        </a>
+    </div>
+</section>
+
+<section class="habits-section">
+
+    <div class="section-heading">
+        <div>
+            <h2>Your Challenges</h2>
+            <span>{{ challenges|length }} challenges</span>
+        </div>
+    </div>
+
+    {% if challenges %}
+
+        <div class="habit-list">
+
+            {% for challenge in challenges %}
+
+                <article class="habit-row">
+                    <div class="habit-row-summary">
+
+                        <div class="habit-row-main">
+                            <h3>{{ challenge.name }}</h3>
+
+                            <span class="scope-tag">
+                                {{ challenge.get_challenge_type_display }}
+                            </span>
+                        </div>
+
+                        <div class="habit-row-status">
+
+                            {% if challenge.status == "UPCOMING" %}
+                                <span class="status neutral">Upcoming</span>
+                            {% elif challenge.status == "ACTIVE" %}
+                                <span class="status completed">Active</span>
+                            {% elif challenge.status == "COMPLETED" %}
+                                <span class="status neutral">Completed</span>
+                            {% else %}
+                                <span class="status pending">Cancelled</span>
+                            {% endif %}
+
+                            <a href="{% url 'challenge_detail' challenge.id %}"
+                               class="secondary-button">
+                                View
+                            </a>
+
+                        </div>
+
+                    </div>
+
+                    <div class="habit-row-details">
+
+                        {% if challenge.description %}
+                            <p class="muted">{{ challenge.description }}</p>
+                        {% endif %}
+
+                        <div class="habit-detail-info">
+
+                            <div>
+                                <span class="detail-label">Start date</span>
+                                <p>{{ challenge.start_date|date:"M d, Y" }}</p>
+                            </div>
+
+                            <div>
+                                <span class="detail-label">End date</span>
+                                <p>{{ challenge.end_date|date:"M d, Y" }}</p>
+                            </div>
+
+                            <div>
+                                <span class="detail-label">Participants</span>
+                                <p>{{ challenge.participants.count }}</p>
+                            </div>
+
+                            <div>
+                                <span class="detail-label">Habits</span>
+                                <p>{{ challenge.challenge_habits.count }}</p>
+                            </div>
+
+                        </div>
+
+                    </div>
+                </article>
+
+            {% endfor %}
+
+        </div>
+
+    {% else %}
+
+        <div class="empty-state">
+            <h3>No challenges yet.</h3>
+            <p>Create a challenge and compete with your Space members.</p>
+
+            <a href="{% url 'challenge_create' %}" class="primary-button">
+                Create your first challenge
+            </a>
+        </div>
+
+    {% endif %}
+
+</section>
+
+{% endblock %}
+```

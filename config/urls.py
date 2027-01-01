@@ -43,6 +43,12 @@ urlpatterns = [
         "", home_view, 
         name="home"
         ),
-    path("habits/", include("apps.habits.web_urls")),
-    path("spaces/", include("apps.relationships.web_urls")),
+    path("habits/", include("apps.habits.web_urls")
+         ),
+    path("spaces/", include("apps.relationships.web_urls")
+         ),
+    path(
+    "challenges/",
+    include("apps.challenges.urls"),
+),
 ]
